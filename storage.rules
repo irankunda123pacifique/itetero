@@ -1,0 +1,74 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function getUserData(userId) {
+      return firestore.get(/databases/(default)/documents/users/$(userId)).data;
+    }
+    
+    function isApprovedMember() {
+      return isSignedIn() && getUserData(request.auth.uid).status == 'approved';
+    }
+    
+    function isAdmin() {
+      return isSignedIn() && getUserData(request.auth.uid).role in ['super_admin', 'itetero_admin'];
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    // Profile pictures
+    match /profile_pictures/{userId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isOwner(userId) && 
+        request.resource.size < 5 * 1024 * 1024 && // 5MB max
+        request.resource.contentType.matches('image/.*');
+      allow delete: if isSignedIn() && (isOwner(userId) || isAdmin());
+    }
+    
+    // Gallery images and videos
+    match /gallery/{albumId}/{fileName} {
+      allow read: if isSignedIn() && isApprovedMember();
+      allow write: if isSignedIn() && isApprovedMember() && 
+        request.resource.size < 50 * 1024 * 1024 && // 50MB max
+        (request.resource.contentType.matches('image/.*') || request.resource.contentType.matches('video/.*'));
+      allow delete: if isSignedIn() && isApprovedMember() && 
+        (isOwner(firestore.get(/databases/(default)/documents/gallery_media/$(albumId + '_' + fileName)).data.uploadedBy) || isAdmin());
+    }
+    
+    // Event posters
+    match /events/{eventId}/{fileName} {
+      allow read: if isSignedIn() && isApprovedMember();
+      allow write: if isSignedIn() && isAdmin() && 
+        request.resource.size < 10 * 1024 * 1024 && // 10MB max
+        request.resource.contentType.matches('image/.*');
+      allow delete: if isSignedIn() && isAdmin();
+    }
+    
+    // Announcement attachments
+    match /announcements/{announcementId}/{fileName} {
+      allow read: if isSignedIn() && isApprovedMember();
+      allow write: if isSignedIn() && isAdmin() && 
+        request.resource.size < 20 * 1024 * 1024; // 20MB max
+      allow delete: if isSignedIn() && isAdmin();
+    }
+    
+    // Chat media (images, voice messages, documents)
+    match /chat_media/{conversationId}/{fileName} {
+      allow read: if isSignedIn() && isApprovedMember();
+      allow write: if isSignedIn() && isApprovedMember() && 
+        request.resource.size < 25 * 1024 * 1024; // 25MB max
+      allow delete: if isSignedIn() && isApprovedMember();
+    }
+    
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

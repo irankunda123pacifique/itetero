@@ -1,0 +1,222 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function getUserData(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data;
+    }
+    
+    function getCurrentUserData() {
+      return getUserData(request.auth.uid);
+    }
+    
+    function isApprovedMember() {
+      return isSignedIn() && getCurrentUserData().status == 'approved';
+    }
+    
+    function isAdmin() {
+      return isSignedIn() && getCurrentUserData().role in ['super_admin', 'itetero_admin'];
+    }
+    
+    function isSuperAdmin() {
+      return isSignedIn() && getCurrentUserData().role == 'super_admin';
+    }
+    
+    function isSubfamilyLeader(subfamilyId) {
+      return isSignedIn() && getCurrentUserData().role == 'subfamily_leader' && getCurrentUserData().subfamily == subfamilyId;
+    }
+    
+    function isCommitteeMember() {
+      return isSignedIn() && getCurrentUserData().role in ['super_admin', 'itetero_admin', 'committee_member'];
+    }
+    
+    function isMemberOfSubfamily(subfamilyId) {
+      return isSignedIn() && getCurrentUserData().subfamily == subfamilyId;
+    }
+    
+    function isConversationParticipant(conversationId) {
+      return isSignedIn() && exists(/databases/$(database)/documents/conversations/$(conversationId)/participants/$(request.auth.uid));
+    }
+    
+    function canManageUser(targetUserId) {
+      return isSuperAdmin() || 
+             (isAdmin() && getUserData(targetUserId).role != 'super_admin') ||
+             (isSubfamilyLeader(getUserData(targetUserId).subfamily) && getUserData(targetUserId).role == 'member');
+    }
+    
+    // Users collection
+    match /users/{userId} {
+      allow read: if isSignedIn() && (userId == request.auth.uid || isAdmin() || isCommitteeMember());
+      allow create: if isSignedIn() && userId == request.auth.uid && 
+        request.resource.data.keys().hasAll(['fullName', 'email', 'phone', 'subfamily', 'familyName', 'roleInFamily', 'status', 'role', 'createdAt']) &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.role == 'member' &&
+        request.resource.data.subfamily in ['intwari', 'ingenzi', 'isange'];
+      allow update: if isSignedIn() && (
+        userId == request.auth.uid || 
+        canManageUser(userId)
+      ) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+        isSuperAdmin() ? [] : 
+        isAdmin() ? ['status', 'subfamily', 'role', 'committeeMember', 'suspended', 'deactivated'] :
+        ['fullName', 'phone', 'gender', 'dateOfBirth', 'familyName', 'roleInFamily', 'positionInItetero', 'profilePicture', 'theme', 'language', 'notificationsEnabled', 'privacySettings']
+      );
+      allow delete: if isSuperAdmin();
+    }
+    
+    // Subfamilies collection
+    match /subfamilies/{subfamilyId} {
+      allow read: if isSignedIn();
+      allow write: if isSuperAdmin();
+    }
+    
+    // Family groups collection
+    match /family_groups/{groupId} {
+      allow read: if isSignedIn();
+      allow write: if isSuperAdmin();
+    }
+    
+    // Committees collection
+    match /committees/{committeeId} {
+      allow read: if isCommitteeMember();
+      allow write: if isSuperAdmin();
+    }
+    
+    // Conversations collection
+    match /conversations/{conversationId} {
+      allow read: if isSignedIn() && (
+        resource.data.type == 'whole_family' && isApprovedMember() ||
+        resource.data.type == 'subfamily' && isMemberOfSubfamily(resource.data.subfamilyId) ||
+        resource.data.type == 'private' && isConversationParticipant(conversationId) ||
+        resource.data.type == 'committee' && isCommitteeMember()
+      );
+      allow create: if isSignedIn() && isApprovedMember() && (
+        (request.resource.data.type == 'private' && request.resource.data.participants.hasAll([request.auth.uid]) && request.resource.data.participants.size() == 2) ||
+        (request.resource.data.type == 'subfamily' && isMemberOfSubfamily(request.resource.data.subfamilyId) && isSubfamilyLeader(request.resource.data.subfamilyId)) ||
+        (request.resource.data.type == 'committee' && isCommitteeMember())
+      );
+      allow update: if isSignedIn() && (
+        (resource.data.type == 'whole_family' && isAdmin()) ||
+        (resource.data.type == 'subfamily' && isSubfamilyLeader(resource.data.subfamilyId)) ||
+        (resource.data.type == 'committee' && isCommitteeMember()) ||
+        (resource.data.type == 'private' && isConversationParticipant(conversationId))
+      );
+      allow delete: if isSuperAdmin() || (resource.data.type == 'private' && isConversationParticipant(conversationId));
+    }
+    
+    // Messages subcollection
+    match /conversations/{conversationId}/messages/{messageId} {
+      allow read: if isSignedIn() && (
+        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'whole_family' && isApprovedMember() ||
+        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'subfamily' && isMemberOfSubfamily(get(/databases/$(database)/documents/conversations/$(conversationId)).data.subfamilyId) ||
+        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'private' && isConversationParticipant(conversationId) ||
+        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'committee' && isCommitteeMember()
+      );
+      allow create: if isSignedIn() && (
+        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'whole_family' && isApprovedMember() ||
+        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'subfamily' && isMemberOfSubfamily(get(/databases/$(database)/documents/conversations/$(conversationId)).data.subfamilyId) ||
+        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'private' && isConversationParticipant(conversationId) ||
+        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'committee' && isCommitteeMember()
+      ) && request.resource.data.senderId == request.auth.uid &&
+      request.resource.data.keys().hasAll(['senderId', 'conversationId', 'messageType', 'content', 'createdAt']);
+      allow update: if isSignedIn() && request.auth.uid == resource.data.senderId && 
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['content', 'edited', 'reactions', 'replyTo']);
+      allow delete: if isSignedIn() && (request.auth.uid == resource.data.senderId || isAdmin() || isSuperAdmin());
+    }
+    
+    // Participants subcollection
+    match /conversations/{conversationId}/participants/{participantId} {
+      allow read: if isSignedIn() && (
+        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'whole_family' && isApprovedMember() ||
+        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'subfamily' && isMemberOfSubfamily(get(/databases/$(database)/documents/conversations/$(conversationId)).data.subfamilyId) ||
+        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'private' && isConversationParticipant(conversationId) ||
+        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'committee' && isCommitteeMember()
+      );
+      allow write: if isSignedIn() && (
+        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'private' && participantId == request.auth.uid ||
+        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type in ['subfamily', 'committee'] && isAdmin()
+      );
+    }
+    
+    // Announcements collection
+    match /announcements/{announcementId} {
+      allow read: if isSignedIn() && (
+        resource.data.audience == 'whole_family' && isApprovedMember() ||
+        resource.data.audience in ['intwari', 'ingenzi', 'isange'] && isMemberOfSubfamily(resource.data.audience) ||
+        resource.data.audience == 'committee' && isCommitteeMember()
+      );
+      allow create: if isSignedIn() && (
+        (resource.data.audience == 'whole_family' && isAdmin()) ||
+        (resource.data.audience in ['intwari', 'ingenzi', 'isange'] && isSubfamilyLeader(resource.data.audience)) ||
+        (resource.data.audience == 'committee' && isCommitteeMember())
+      ) && request.resource.data.authorId == request.auth.uid;
+      allow update: if isSignedIn() && request.auth.uid == resource.data.authorId && 
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'content', 'attachments', 'pinned']);
+      allow delete: if isSignedIn() && (request.auth.uid == resource.data.authorId || isAdmin() || isSuperAdmin());
+    }
+    
+    // Events collection
+    match /events/{eventId} {
+      allow read: if isSignedIn() && isApprovedMember();
+      allow create: if isSignedIn() && isAdmin() && request.resource.data.organizerId == request.auth.uid;
+      allow update: if isSignedIn() && (request.auth.uid == resource.data.organizerId || isAdmin() || isSuperAdmin());
+      allow delete: if isSignedIn() && (request.auth.uid == resource.data.organizerId || isAdmin() || isSuperAdmin());
+    }
+    
+    // Gallery albums collection
+    match /gallery_albums/{albumId} {
+      allow read: if isSignedIn() && isApprovedMember();
+      allow create: if isSignedIn() && isApprovedMember() && request.resource.data.createdBy == request.auth.uid;
+      allow update: if isSignedIn() && (request.auth.uid == resource.data.createdBy || isAdmin() || isSuperAdmin());
+      allow delete: if isSignedIn() && (request.auth.uid == resource.data.createdBy || isAdmin() || isSuperAdmin());
+    }
+    
+    // Gallery media collection
+    match /gallery_media/{mediaId} {
+      allow read: if isSignedIn() && isApprovedMember();
+      allow create: if isSignedIn() && isApprovedMember() && request.resource.data.uploadedBy == request.auth.uid;
+      allow update: if isSignedIn() && (request.auth.uid == resource.data.uploadedBy || isAdmin() || isSuperAdmin());
+      allow delete: if isSignedIn() && (request.auth.uid == resource.data.uploadedBy || isAdmin() || isSuperAdmin());
+    }
+    
+    // Gallery comments subcollection
+    match /gallery_media/{mediaId}/comments/{commentId} {
+      allow read: if isSignedIn() && isApprovedMember();
+      allow create: if isSignedIn() && isApprovedMember() && request.resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn() && request.auth.uid == resource.data.userId;
+      allow delete: if isSignedIn() && (request.auth.uid == resource.data.userId || isAdmin() || isSuperAdmin());
+    }
+    
+    // Notifications collection
+    match /notifications/{notificationId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isAdmin(); // System creates notifications
+      allow update: if isSignedIn() && resource.data.userId == request.auth.uid && 
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+    
+    // Reports collection
+    match /reports/{reportId} {
+      allow read: if isSignedIn() && (request.auth.uid == resource.data.reporterId || isAdmin() || isSuperAdmin());
+      allow create: if isSignedIn() && isApprovedMember() && request.resource.data.reporterId == request.auth.uid;
+      allow update: if isSignedIn() && isAdmin();
+      allow delete: if isSuperAdmin();
+    }
+    
+    // Activity logs collection
+    match /activity_logs/{logId} {
+      allow read: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn(); // System creates logs
+    }
+    
+    // Settings collection
+    match /settings/{settingId} {
+      allow read: if isSignedIn();
+      allow write: if isSuperAdmin();
+    }
+  }
+}
