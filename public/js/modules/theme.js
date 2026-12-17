@@ -4,21 +4,13 @@
 
 export class ThemeManager {
   constructor() {
-    this.currentTheme = localStorage.getItem('itetero_theme') || 'light';
+    this.currentTheme = localStorage.getItem('itetero_theme') || 'dark';
     this.init();
   }
 
   init() {
-    // Apply saved theme
+    // Apply saved theme (black & gray is the default look)
     this.applyTheme(this.currentTheme);
-
-    // Listen for system theme changes
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    mediaQuery.addEventListener('change', (e) => {
-      if (!localStorage.getItem('itetero_theme')) {
-        this.applyTheme(e.matches ? 'dark' : 'light');
-      }
-    });
 
     // Update toggle button icon
     this.updateToggleButton();

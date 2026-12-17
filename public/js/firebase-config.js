@@ -13,17 +13,47 @@ const firebaseConfig = {
   measurementId: "G-ZWVF1BZGV5"
 };
 
-// Initialize Firebase
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { getStorage } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
-import { getMessaging, isSupported } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
+import {
+  initializeFirestore,
+  getFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
-export const db = getFirestore(app);
-export const storage = getStorage(app);
-export const messaging = isSupported().then(supported => supported ? getMessaging(app) : null);
+
+// Persistent IndexedDB cache makes reloads render immediately and cuts
+// duplicate Firestore reads across tabs and repeat visits.
+let firestoreInstance;
+try {
+  firestoreInstance = initializeFirestore(app, {
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+  });
+} catch (error) {
+  firestoreInstance = getFirestore(app);
+}
+export const db = firestoreInstance;
+
+let storagePromise = null;
+export function getStorageInstance() {
+  if (!storagePromise) {
+    storagePromise = import('https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js')
+      .then(({ getStorage }) => getStorage(app));
+  }
+  return storagePromise;
+}
+
+let messagingPromise = null;
+export function getMessagingInstance() {
+  if (!messagingPromise) {
+    messagingPromise = import('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js')
+      .then(async ({ getMessaging, isSupported }) => ((await isSupported()) ? getMessaging(app) : null))
+      .catch(() => null);
+  }
+  return messagingPromise;
+}
 
 export default app;

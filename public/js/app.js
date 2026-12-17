@@ -2,112 +2,279 @@
    ITETERO - Main Application Entry Point
    ========================================================================== */
 
-import { auth, db, storage, messaging } from './firebase-config.js';
-import { AuthManager } from './modules/auth.js';
-import { NavigationManager } from './modules/navigation.js';
-import { ThemeManager } from './modules/theme.js';
-import { LanguageManager } from './modules/language.js';
-import { NotificationManager } from './modules/notifications.js';
-import { ChatManager } from './modules/chat.js';
-import { DashboardManager } from './modules/dashboard.js';
-import { GalleryManager } from './modules/gallery.js';
-import { EventsManager } from './modules/events.js';
-import { AnnouncementsManager } from './modules/announcements.js';
-import { AboutManager } from './modules/about.js';
-import { AdminManager } from './modules/admin.js';
-import { ProfileManager } from './modules/profile.js';
-import { SettingsManager } from './modules/settings.js';
-import { FamilyInfoManager } from './modules/family-info.js';
-import { HomeManager } from './modules/home.js';
-import { Toast } from './utils/toast.js';
-import { Modal } from './utils/modal.js';
-import { i18n } from './utils/i18n.js';
+import { auth, db, getStorageInstance, getMessagingInstance } from './firebase-config.js?v=47';
+import { AuthManager } from './modules/auth.js?v=47';
+import { NavigationManager } from './modules/navigation.js?v=47';
+import { ThemeManager } from './modules/theme.js?v=47';
+import { Toast } from './utils/toast.js?v=47';
+import { Modal } from './utils/modal.js?v=47';
+import { LanguageManager, initI18n, i18n } from './utils/i18n.js?v=47';
+import { initInstallPrompt, initAppUpdates, initOfflineStatus } from './utils/install.js?v=47';
 
 // Global app state
 const App = {
   currentUser: null,
   userData: null,
-  currentPage: 'home',
+  currentPage: 'dashboard',
   managers: {},
+  managerPromises: new Map(),
   initialized: false
 };
+
+const MANAGER_LOADERS = {
+  dashboard: async () => {
+    const { DashboardManager } = await import('./modules/dashboard.js?v=47');
+    return new DashboardManager(db, null);
+  },
+  chat: async () => {
+    const { ChatManager } = await import('./modules/chat.js?v=47');
+    return new ChatManager(db, null);
+  },
+  notifications: async () => {
+    const [{ NotificationManager }, messaging] = await Promise.all([
+      import('./modules/notifications.js?v=47'),
+      getMessagingInstance()
+    ]);
+    return new NotificationManager(messaging, db);
+  },
+  directory: async () => {
+    const { DirectoryManager } = await import('./modules/directory.js?v=47');
+    return new DirectoryManager(db);
+  },
+  gallery: async () => {
+    const [{ GalleryManager }, storage] = await Promise.all([
+      import('./modules/gallery.js?v=47'),
+      getStorageInstance()
+    ]);
+    return new GalleryManager(db, storage);
+  },
+  events: async () => {
+    const { EventsManager } = await import('./modules/events.js?v=47');
+    return new EventsManager(db, null);
+  },
+  announcements: async () => {
+    const { AnnouncementsManager } = await import('./modules/announcements.js?v=47');
+    return new AnnouncementsManager(db, null);
+  },
+  about: async () => {
+    const { AboutManager } = await import('./modules/about.js?v=47');
+    return new AboutManager(db, null);
+  },
+  admin: async () => {
+    const { AdminManager } = await import('./modules/admin.js?v=47');
+    return new AdminManager(db, null);
+  },
+  profile: async () => {
+    const { ProfileManager } = await import('./modules/profile.js?v=47');
+    return new ProfileManager(db, null);
+  },
+  settings: async () => {
+    const { SettingsManager } = await import('./modules/settings.js?v=47');
+    return new SettingsManager(db, null);
+  },
+  familyInfo: async () => {
+    const { FamilyInfoManager } = await import('./modules/family-info.js?v=47');
+    return new FamilyInfoManager(db, auth);
+  },
+  committee: async () => {
+    const { CommitteeManager } = await import('./modules/committee.js?v=47');
+    return new CommitteeManager(db);
+  }
+};
+
+async function ensureManager(name) {
+  if (App.managers[name]) return App.managers[name];
+  if (App.managerPromises.has(name)) return App.managerPromises.get(name);
+
+  const loader = MANAGER_LOADERS[name];
+  if (!loader) return null;
+
+  const promise = loader()
+    .then(instance => {
+      App.managers[name] = instance;
+      App.managerPromises.delete(name);
+      return instance;
+    })
+    .catch(error => {
+      App.managerPromises.delete(name);
+      throw error;
+    });
+
+  App.managerPromises.set(name, promise);
+  return promise;
+}
+App.ensureManager = ensureManager;
+
+function openAuth(pageId = 'login-page') {
+  App.managers.navigation?.showAuthPage(pageId);
+}
+
+function updateUserChrome() {
+  const userData = App.userData;
+  if (!userData) return;
+
+  App.managers.auth?.cacheUserData?.(userData);
+
+  const avatar = userData.profilePicture || '/images/default-avatar.svg';
+  const fullName = userData.fullName || '';
+  const subfamily = userData.subfamily
+    ? userData.subfamily.charAt(0).toUpperCase() + userData.subfamily.slice(1)
+    : '';
+
+  document.querySelectorAll('#nav-user-avatar, #dropdown-avatar, #dashboard-avatar').forEach(img => {
+    img.src = avatar;
+    img.alt = fullName;
+  });
+
+  const navName = document.getElementById('nav-user-name');
+  if (navName) navName.textContent = fullName.split(' ')[0] || '';
+
+  const dropdownName = document.getElementById('dropdown-name');
+  if (dropdownName) dropdownName.textContent = fullName;
+
+  const dropdownSubfamily = document.getElementById('dropdown-subfamily');
+  if (dropdownSubfamily) dropdownSubfamily.textContent = subfamily;
+}
+App.updateUserChrome = updateUserChrome;
 
 // Initialize application
 async function initApp() {
   if (App.initialized) return;
 
   try {
-    // Show loading screen
     const loadingScreen = document.getElementById('loading-screen');
 
-    // Initialize managers
+    // Only initialize core shell managers synchronously so startup stays fast.
     App.managers.theme = new ThemeManager();
     App.managers.language = new LanguageManager();
+    initI18n(App.managers.language);
     App.managers.toast = new Toast();
     App.managers.modal = new Modal();
-    App.managers.auth = new AuthManager(auth, db);
+    App.managers.auth = new AuthManager(auth, db, null);
     App.managers.navigation = new NavigationManager();
-    App.managers.notifications = new NotificationManager(messaging, db);
-    App.managers.chat = new ChatManager(db, storage);
-    App.managers.dashboard = new DashboardManager(db, storage);
-    App.managers.gallery = new GalleryManager(db, storage);
-    App.managers.events = new EventsManager(db, storage);
-    App.managers.announcements = new AnnouncementsManager(db, storage);
-    App.managers.about = new AboutManager(db, storage);
-    App.managers.admin = new AdminManager(db, storage);
-    App.managers.profile = new ProfileManager(db, storage);
-    App.managers.settings = new SettingsManager(db, storage);
-    App.managers.familyInfo = new FamilyInfoManager(db, auth);
-    App.managers.home = new HomeManager();
+
+    // Single entry path for both the auth listener and the login/registration
+    // forms. Waiting for onAuthStateChanged can take several seconds after a
+    // successful sign-in, so the form calls this directly with the credential.
+    App.enteredUid = null;
+    App.enterPromise = null;
+
+    App.enterApp = async (user, preloadedData = null) => {
+      if (!user?.uid) return false;
+
+      if (App.enteredUid === user.uid) {
+        loadingScreen?.classList.add('hidden');
+        return true;
+      }
+
+      if (App.enterPromise) {
+        await App.enterPromise;
+        return App.enteredUid === user.uid;
+      }
+
+      App.enterPromise = (async () => {
+        try {
+          App.currentUser = user;
+
+          if (preloadedData) {
+            App.managers.auth.userData = { id: user.uid, ...preloadedData };
+            App.managers.auth.cacheUserData?.(App.managers.auth.userData);
+          }
+
+          await App.managers.auth.loadUserData(user.uid);
+          App.userData = App.managers.auth.userData;
+
+          // Registration writes the profile document just after the auth user is
+          // created, so give that write a moment to land before rendering.
+          for (let attempt = 0; attempt < 10 && !App.userData; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 250));
+            await App.managers.auth.loadUserData(user.uid);
+            App.userData = App.managers.auth.userData;
+          }
+
+          if (!App.userData) {
+            console.error('No profile document found for signed-in user');
+            App.managers.toast?.error('Your profile could not be loaded. Please contact an administrator.');
+            await App.managers.auth.signOut();
+            return false;
+          }
+
+          // Determine the initial target page and start preloading its chunk
+          // right away while we render the shell.
+          const requestedPage = window.location.hash.slice(1);
+          const appPages = ['dashboard', 'chats', 'directory', 'gallery', 'events', 'announcements', 'about', 'admin', 'profile', 'settings', 'family-info', 'committee'];
+          const targetPage = App.userData?.status === 'pending'
+            ? 'pending'
+            : (appPages.includes(requestedPage) ? requestedPage : 'dashboard');
+
+          // Hide auth view & splash immediately so the shell paints right away.
+          document.getElementById('auth-container')?.classList.add('hidden');
+          document.getElementById('main-app')?.classList.remove('hidden');
+          loadingScreen?.classList.add('hidden');
+
+          App.managers.navigation.init();
+          updateUserChrome();
+
+          await App.managers.navigation.navigate(targetPage);
+
+          // Notification and chat badge listeners are deferred just past first
+          // render so they never block page interactivity or reload speed.
+          const scheduleBg = window.requestIdleCallback
+            ? (fn) => window.requestIdleCallback(fn, { timeout: 1200 })
+            : (fn) => setTimeout(fn, 50);
+
+          scheduleBg(() => {
+            ensureManager('notifications').then(m => m?.init?.()).catch(() => {});
+            ensureManager('chat').then(m => m?.init?.()).catch(() => {});
+          });
+
+          App.enteredUid = user.uid;
+          return true;
+        } catch (error) {
+          console.error('Failed to resolve signed-in user:', error);
+          App.managers.toast?.error('Could not finish loading your account. Please refresh the page.');
+          return false;
+        } finally {
+          loadingScreen?.classList.add('hidden');
+        }
+      })();
+
+      try {
+        return await App.enterPromise;
+      } finally {
+        App.enterPromise = null;
+      }
+    };
 
     // Set up auth state listener
     auth.onAuthStateChanged(async (user) => {
       if (user) {
-        App.currentUser = user;
-        await App.managers.auth.loadUserData(user.uid);
-        App.userData = App.managers.auth.userData;
-
-        // Hide auth container, show main app
-        document.getElementById('auth-container').classList.add('hidden');
-        document.getElementById('main-app').classList.remove('hidden');
-
-// Initialize managers that need user data
-        await Promise.all([
-          App.managers.navigation.init(),
-          App.managers.notifications.init(),
-          App.managers.chat.init(),
-          App.managers.dashboard.init(),
-          App.managers.gallery.init(),
-          App.managers.events.init(),
-          App.managers.announcements.init(),
-          App.managers.about.init(),
-          App.managers.admin.init(),
-          App.managers.profile.init(),
-          App.managers.settings.init(),
-          App.managers.familyInfo.init(),
-          App.managers.home.init()
-        ]);
-
-        // Navigate to default page
-        if (App.userData?.status === 'pending') {
-          App.managers.navigation.navigate('pending');
-        } else {
-          App.managers.navigation.navigate('dashboard');
-        }
-      } else {
-        App.currentUser = null;
-        App.userData = null;
-
-        // Show auth container, hide main app
-        document.getElementById('auth-container').classList.remove('hidden');
-        document.getElementById('main-app').classList.add('hidden');
-
-        // Navigate to login
-        App.managers.navigation.navigate('login');
+        await App.enterApp(user);
+        return;
       }
 
-      // Hide loading screen
-      loadingScreen.classList.add('hidden');
+      App.currentUser = null;
+      App.userData = null;
+      App.enteredUid = null;
+
+      // Stop real-time listeners that belong to the signed-out account.
+      App.managers.navigation?.clearPageCache?.();
+      App.managers.chat?.stopUnreadTracking?.();
+      App.managers.dashboard?.cleanup?.();
+      App.managers.notifications?.stopTracking?.();
+      App.managers.announcements?.cleanup?.();
+      App.managers.events?.cleanup?.();
+      App.managers.directory?.cleanup?.();
+
+      // Deep link straight to an auth page when requested, otherwise show login
+      const hashPage = window.location.hash.slice(1);
+      const authPages = ['login', 'register', 'forgot', 'pending'];
+      if (hashPage && !authPages.includes(hashPage)) {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+      openAuth(authPages.includes(hashPage) ? `${hashPage}-page` : 'login-page');
+      document.getElementById('main-app')?.classList.add('hidden');
+      loadingScreen?.classList.add('hidden');
     });
 
     // Set up global event listeners
@@ -124,6 +291,11 @@ async function initApp() {
 
 // Global event listeners
 function setupGlobalListeners() {
+  // Auth utility bar
+  document.getElementById('auth-language-toggle')?.addEventListener('click', () => {
+    App.managers.language.toggle();
+  });
+
   // Auth form switching
   document.getElementById('switch-to-register')?.addEventListener('click', (e) => {
     e.preventDefault();
@@ -146,18 +318,13 @@ function setupGlobalListeners() {
   });
 
   document.getElementById('pending-logout')?.addEventListener('click', () => {
-    App.managers.auth.signOut();
+    App.managers.auth.signOut({ redirect: true });
   });
 
   // Logout buttons
   document.getElementById('logout-btn')?.addEventListener('click', () => {
-    App.managers.auth.signOut();
     App.managers.navigation.closeUserMenu();
-  });
-
-  document.getElementById('more-logout-btn')?.addEventListener('click', () => {
-    App.managers.auth.signOut();
-    App.managers.navigation.closeMoreMenu();
+    App.managers.auth.signOut({ redirect: true });
   });
 
   // Theme toggle
@@ -170,9 +337,13 @@ function setupGlobalListeners() {
     App.managers.language.toggle();
   });
 
-  // Notifications button
-  document.getElementById('notifications-btn')?.addEventListener('click', () => {
-    App.managers.notifications.togglePanel();
+  // Notifications button (lazy-load notifications manager if tapped immediately)
+  document.getElementById('notifications-btn')?.addEventListener('click', async () => {
+    const notifications = await ensureManager('notifications');
+    if (notifications && !notifications.notificationPanel) {
+      await notifications.init();
+    }
+    notifications?.togglePanel();
   });
 
   // User menu
@@ -180,23 +351,9 @@ function setupGlobalListeners() {
     App.managers.navigation.toggleUserMenu();
   });
 
-  // More menu (mobile)
-  document.querySelector('.more-nav')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    App.managers.navigation.openMoreMenu();
-  });
-
-  document.getElementById('close-more-menu')?.addEventListener('click', () => {
-    App.managers.navigation.closeMoreMenu();
-  });
-
-  document.querySelector('.more-menu-backdrop')?.addEventListener('click', () => {
-    App.managers.navigation.closeMoreMenu();
-  });
-
   // Close dropdowns when clicking outside
   document.addEventListener('click', (e) => {
-    const userMenu = document.getElementById('user-menu-wrapper');
+    const userMenu = document.querySelector('.user-menu-wrapper');
     const userDropdown = document.getElementById('user-dropdown');
     const userMenuBtn = document.getElementById('user-menu-btn');
 
@@ -206,34 +363,37 @@ function setupGlobalListeners() {
     }
   });
 
-  // Handle navigation links
+  // Handle navigation links across the whole app (forwarding tab/subfamily/chat/id/action)
   document.addEventListener('click', (e) => {
     const link = e.target.closest('[data-page]');
-    if (link) {
-      e.preventDefault();
-      const page = link.dataset.page;
-      App.managers.navigation.navigate(page);
+    if (!link) return;
+    e.preventDefault();
+    const page = link.dataset.page;
+    const params = {};
+    if (link.dataset.tab) params.tab = link.dataset.tab;
+    if (link.dataset.subfamily) params.subfamily = link.dataset.subfamily;
+    if (link.dataset.chat) params.chat = link.dataset.chat;
+    if (link.dataset.id) params.id = link.dataset.id;
+    if (link.dataset.action) params.action = link.dataset.action;
 
-      // Close mobile menus
-      App.managers.navigation.closeMoreMenu();
-      App.managers.navigation.closeUserMenu();
-    }
+    App.managers.navigation.navigate(page, params);
+    App.managers.navigation.closeUserMenu();
   });
 
   // Keyboard shortcuts
   document.addEventListener('keydown', (e) => {
-    // Escape to close modals/dropdowns
     if (e.key === 'Escape') {
       App.managers.modal.close();
       App.managers.navigation.closeUserMenu();
-      App.managers.navigation.closeMoreMenu();
-      App.managers.notifications.closePanel();
+      App.managers.notifications?.closePanel?.();
     }
 
-    // Ctrl/Cmd + K for search (future)
-    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+    // Ctrl/Cmd + K jumps to Member Directory search
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && App.currentUser) {
       e.preventDefault();
-      // TODO: Open global search
+      App.managers.navigation.navigate('directory').then(() => {
+        document.getElementById('directory-search')?.focus();
+      });
     }
   });
 
@@ -249,7 +409,7 @@ function setupGlobalListeners() {
   // Online/offline detection
   window.addEventListener('online', () => {
     App.managers.toast.success(i18n.t('back_online') || 'You are back online');
-    App.managers.chat?.reconnect();
+    App.managers.chat?.reconnect?.();
   });
 
   window.addEventListener('offline', () => {
@@ -257,19 +417,34 @@ function setupGlobalListeners() {
   });
 
   // Service Worker registration for PWA
+  initInstallPrompt();
+  initOfflineStatus();
+
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/service-worker.js')
-        .then(reg => console.log('Service Worker registered:', reg.scope))
+      navigator.serviceWorker.register('/service-worker.js', { updateViaCache: 'none' })
+        .then(reg => {
+          console.log('Service Worker registered:', reg.scope);
+          initAppUpdates(reg);
+        })
         .catch(err => console.log('Service Worker registration failed:', err));
+    });
+
+    // When a new worker takes over, reload once so no page keeps running
+    // modules from the previous cache.
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let reloadingForUpdate = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !reloadingForUpdate) {
+        reloadingForUpdate = true;
+        window.location.reload();
+      }
     });
   }
 }
 
-// Make App globally accessible for debugging
 window.App = App;
 
-// Initialize when DOM is ready
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initApp);
 } else {

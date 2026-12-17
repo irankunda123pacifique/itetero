@@ -2,11 +2,32 @@
    Navigation Manager
    ========================================================================== */
 
+import { hasCommitteeAccess, isCommitteePending } from '../utils/roles.js?v=47';
+
+const PAGE_TO_MANAGER = {
+  dashboard: 'dashboard',
+  chats: 'chat',
+  directory: 'directory',
+  gallery: 'gallery',
+  events: 'events',
+  announcements: 'announcements',
+  about: 'about',
+  committee: 'committee',
+  admin: 'admin',
+  profile: 'profile',
+  settings: 'settings',
+  'family-info': 'familyInfo'
+};
+
 export class NavigationManager {
   constructor() {
     this.pages = new Map();
-    this.currentPage = 'home';
+    this.currentPage = 'dashboard';
     this.isMobile = window.innerWidth <= 768;
+    // Page markup is generated from user data only, so it can be reused for
+    // instant revisits; live data is re-rendered by each manager's onPageLoad.
+    this.pageCache = new Map();
+    this.handlingHashChange = false;
     this.init();
   }
 
@@ -16,31 +37,58 @@ export class NavigationManager {
     this.registerPage('register', () => this.showAuthPage('register-page'));
     this.registerPage('forgot', () => this.showAuthPage('forgot-page'));
     this.registerPage('pending', () => this.showAuthPage('pending-page'));
-    this.registerPage('home', () => this.loadPage('home'));
-    this.registerPage('dashboard', () => this.loadPage('dashboard'));
-    this.registerPage('chats', () => this.loadPage('chats'));
-    this.registerPage('gallery', () => this.loadPage('gallery'));
-    this.registerPage('events', () => this.loadPage('events'));
-    this.registerPage('announcements', () => this.loadPage('announcements'));
-    this.registerPage('about', () => this.loadPage('about'));
-    this.registerPage('admin', () => this.loadPage('admin'));
-    this.registerPage('profile', () => this.loadPage('profile'));
-    this.registerPage('settings', () => this.loadPage('settings'));
-    this.registerPage('family-info', () => this.loadPage('family-info'));
+    Object.keys(PAGE_TO_MANAGER).forEach(pageName => {
+      this.registerPage(pageName, (params) => this.loadPage(pageName, params));
+    });
+
+    // Browser back/forward navigation support
+    if (!this.hashListenerBound) {
+      this.hashListenerBound = true;
+      window.addEventListener('hashchange', () => {
+        if (this.handlingHashChange) return;
+        const page = window.location.hash.slice(1);
+        if (!page || page === this.currentPage) return;
+        const authPages = ['login', 'register', 'forgot', 'pending'];
+        if (window.App?.currentUser && authPages.includes(page)) return;
+        if (!window.App?.currentUser && this.requiresAuth(page)) return;
+        this.handlingHashChange = true;
+        Promise.resolve(this.navigate(page, {}, { skipHash: true })).finally(() => {
+          this.handlingHashChange = false;
+        });
+      });
+    }
 
     // Initial resize check
     this.handleResize();
+    this.applyRoleVisibility();
+  }
+
+  applyRoleVisibility() {
+    const isAdmin = this.isAdmin();
+    document.querySelectorAll('.admin-only').forEach(element => {
+      element.style.display = isAdmin
+        ? (element.tagName === 'HR' ? 'block' : 'flex')
+        : 'none';
+    });
+
+    const userData = window.App?.userData;
+    const canSeeCommittee = isAdmin || hasCommitteeAccess(userData) || isCommitteePending(userData);
+    document.querySelectorAll('.committee-only').forEach(element => {
+      element.style.display = canSeeCommittee
+        ? (element.tagName === 'HR' ? 'block' : 'flex')
+        : 'none';
+    });
   }
 
   registerPage(name, handler) {
     this.pages.set(name, handler);
   }
 
-  async navigate(pageName, params = {}) {
+  async navigate(pageName, params = {}, options = {}) {
     // Check if page exists
     if (!this.pages.has(pageName)) {
-      console.warn(`Page ${pageName} not found, redirecting to home`);
-      pageName = 'home';
+      console.warn(`Page ${pageName} not found, redirecting to dashboard`);
+      pageName = 'dashboard';
     }
 
     // Check permissions for protected pages
@@ -56,14 +104,40 @@ export class NavigationManager {
       return;
     }
 
+    if (pageName === 'committee') {
+      const userData = window.App?.userData;
+      if (!this.isAdmin() && !hasCommitteeAccess(userData) && !isCommitteePending(userData)) {
+        window.App?.managers.toast?.error('Committee access is limited to approved committee members');
+        this.navigate('dashboard');
+        return;
+      }
+    }
+
+    // On mobile, tapping Chats while inside a conversation returns to the chat list.
+    if (pageName === 'chats' && this.currentPage === 'chats' && !params.chat && !params.new) {
+      const chatContainer = document.querySelector('.chat-container.chat-open');
+      if (chatContainer) {
+        chatContainer.classList.remove('chat-open');
+        return;
+      }
+    }
+
     // Update URL hash (for browser history)
-    window.location.hash = pageName;
+    if (!options.skipHash && window.location.hash.slice(1) !== pageName) {
+      this.handlingHashChange = true;
+      window.location.hash = pageName;
+      queueMicrotask(() => { this.handlingHashChange = false; });
+    }
+
+    // Let the previous page release its Firestore listeners.
+    if (pageName !== this.currentPage) this.cleanupCurrentPage();
 
     // Hide all pages
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.auth-page').forEach(p => p.classList.remove('active'));
 
     // Update navigation active states
+    this.applyRoleVisibility();
     this.updateActiveNav(pageName);
 
     // Call page handler
@@ -71,6 +145,11 @@ export class NavigationManager {
     if (handler) {
       try {
         await handler(params);
+        if (pageName === 'chats' && params.chat) {
+          const chatMgr = await window.App?.ensureManager?.('chat');
+          if (params.chat === 'new') chatMgr?.showMemberPicker?.();
+          else chatMgr?.openConversation?.(params.chat);
+        }
       } catch (error) {
         console.error(`Error loading page ${pageName}:`, error);
         window.App?.managers.toast?.error('Failed to load page');
@@ -84,8 +163,14 @@ export class NavigationManager {
   }
 
   requiresAuth(pageName) {
-    const protectedPages = ['dashboard', 'chats', 'gallery', 'events', 'announcements', 'profile', 'settings', 'admin', 'family-info'];
+    const protectedPages = ['dashboard', 'chats', 'directory', 'gallery', 'events', 'announcements', 'profile', 'settings', 'admin', 'family-info', 'committee'];
     return protectedPages.includes(pageName);
+  }
+
+  cleanupCurrentPage() {
+    const managers = window.App?.managers || {};
+    const manager = managers[PAGE_TO_MANAGER[this.currentPage] || this.currentPage];
+    if (manager?.cleanup) manager.cleanup();
   }
 
   isAdmin() {
@@ -94,16 +179,31 @@ export class NavigationManager {
   }
 
   showAuthPage(pageId) {
+    document.querySelectorAll('.auth-page').forEach(page => page.classList.remove('active'));
     document.getElementById(pageId)?.classList.add('active');
     document.getElementById('auth-container')?.classList.remove('hidden');
     document.getElementById('main-app')?.classList.add('hidden');
   }
 
-  async loadPage(pageName) {
+  async loadPage(pageName, params = {}) {
     const contentContainer = document.getElementById('page-content');
     if (!contentContainer) return;
 
-    // Show loading state
+    const managerKey = PAGE_TO_MANAGER[pageName] || pageName;
+    const cachedHtml = this.pageCache.get(pageName);
+
+    if (cachedHtml) {
+      contentContainer.innerHTML = `
+      <div class="page active" id="${pageName}-page">
+        ${cachedHtml}
+      </div>
+    `;
+      const manager = await window.App?.ensureManager?.(managerKey);
+      this.initPageScripts(pageName, manager, params);
+      return;
+    }
+
+    // Show loading state immediately while the module chunk downloads.
     contentContainer.innerHTML = `
       <div class="page active" id="${pageName}-page">
         <div class="loading-screen" style="position: relative; min-height: 300px;">
@@ -113,45 +213,10 @@ export class NavigationManager {
       </div>
     `;
 
-    // Get page content from manager
-    let html = '';
-    switch (pageName) {
-      case 'home':
-        html = await this.getHomePage();
-        break;
-      case 'dashboard':
-        html = await window.App?.managers.dashboard?.getContent();
-        break;
-      case 'chats':
-        html = await window.App?.managers.chat?.getContent();
-        break;
-      case 'gallery':
-        html = await window.App?.managers.gallery?.getContent();
-        break;
-      case 'events':
-        html = await window.App?.managers.events?.getContent();
-        break;
-      case 'announcements':
-        html = await window.App?.managers.announcements?.getContent();
-        break;
-      case 'about':
-        html = await window.App?.managers.about?.getContent();
-        break;
-      case 'admin':
-        html = await window.App?.managers.admin?.getContent();
-        break;
-      case 'profile':
-        html = await window.App?.managers.profile?.getContent();
-        break;
-      case 'settings':
-        html = await window.App?.managers.settings?.getContent();
-        break;
-      case 'family-info':
-        html = await window.App?.managers.familyInfo?.getContent();
-        break;
-      default:
-        html = '<div class="card"><div class="card-body"><p>Page not found</p></div></div>';
-    }
+    const manager = await window.App?.ensureManager?.(managerKey);
+    const html = manager?.getContent
+      ? await manager.getContent()
+      : '<div class="card"><div class="card-body"><p>Page not found</p></div></div>';
 
     contentContainer.innerHTML = `
       <div class="page active" id="${pageName}-page">
@@ -159,22 +224,29 @@ export class NavigationManager {
       </div>
     `;
 
-    // Initialize page-specific functionality
-    this.initPageScripts(pageName);
+    // Dashboard and profile markup embed live account details, so they are
+    // always regenerated.
+    if (!['dashboard', 'profile'].includes(pageName) && html) {
+      this.pageCache.set(pageName, html);
+    }
+
+    this.initPageScripts(pageName, manager, params);
   }
 
-  async getHomePage() {
-    // This will be populated by the home page module
-    return window.App?.managers.home?.getContent() || '<div class="card"><div class="card-body"><p>Welcome to ITETERO</p></div></div>';
+  clearPageCache() {
+    this.pageCache.clear();
   }
 
-  initPageScripts(pageName) {
+  initPageScripts(pageName, manager = null, params = {}) {
     // Re-attach event listeners for dynamically loaded content
     this.attachDynamicListeners();
 
-    // Call page-specific init
-    if (window.App?.managers[pageName]?.onPageLoad) {
-      window.App.managers[pageName].onPageLoad();
+    const contentContainer = document.getElementById('page-content');
+    window.App?.managers.language?.translatePage?.(contentContainer);
+
+    const targetManager = manager || window.App?.managers[PAGE_TO_MANAGER[pageName] || pageName];
+    if (targetManager?.onPageLoad) {
+      targetManager.onPageLoad(params);
     }
   }
 
@@ -201,7 +273,6 @@ export class NavigationManager {
     const action = form.dataset.form;
     e.preventDefault();
 
-    // Dispatch custom event for form handling
     const event = new CustomEvent('formSubmit', {
       detail: { form, action, data: new FormData(form) }
     });
@@ -213,9 +284,11 @@ export class NavigationManager {
     if (!btn) return;
 
     const action = btn.dataset.action;
-    const params = btn.dataset.params ? JSON.parse(btn.dataset.params) : {};
+    let params = {};
+    if (btn.dataset.params) {
+      try { params = JSON.parse(btn.dataset.params); } catch { params = {}; }
+    }
 
-    // Dispatch custom event for action handling
     const event = new CustomEvent('actionClick', {
       detail: { action, params, element: btn }
     });
@@ -223,18 +296,11 @@ export class NavigationManager {
   }
 
   updateActiveNav(pageName) {
-    // Desktop nav
     document.querySelectorAll('.nav-link').forEach(link => {
       link.classList.toggle('active', link.dataset.page === pageName);
     });
 
-    // Mobile bottom nav
     document.querySelectorAll('.bottom-nav-item').forEach(item => {
-      item.classList.toggle('active', item.dataset.page === pageName);
-    });
-
-    // More menu
-    document.querySelectorAll('.more-menu-item').forEach(item => {
       item.classList.toggle('active', item.dataset.page === pageName);
     });
   }
@@ -259,32 +325,8 @@ export class NavigationManager {
     }
   }
 
-  openMoreMenu() {
-    const menu = document.getElementById('more-menu');
-    if (menu) {
-      menu.classList.remove('hidden');
-      document.body.style.overflow = 'hidden';
-    }
-  }
-
-  closeMoreMenu() {
-    const menu = document.getElementById('more-menu');
-    if (menu) {
-      menu.classList.add('hidden');
-      document.body.style.overflow = '';
-    }
-  }
-
   handleResize() {
-    const wasMobile = this.isMobile;
     this.isMobile = window.innerWidth <= 768;
-
-    if (wasMobile !== this.isMobile) {
-      // Handle responsive changes
-      if (!this.isMobile) {
-        this.closeMoreMenu();
-      }
-    }
   }
 
   getCurrentPage() {
