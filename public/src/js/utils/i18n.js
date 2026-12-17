@@ -6,6 +6,8 @@ const translations = {
   en: {
     // General
     loading: 'Loading...',
+    close: 'Close',
+    cancel: 'Cancel',
     welcome_back: 'Welcome Back',
     sign_in_to_continue: 'Sign in to your ITETERO account',
     email_or_phone: 'Email or Phone',
@@ -18,8 +20,13 @@ const translations = {
     register_now: 'Register Now',
     join_itetero: 'Join ITETERO',
     create_account: 'Create your family account',
+    create_family_account: 'Create your family account and connect with your loved ones',
     personal_info: 'Personal Information',
-    full_name: 'Full Name',
+    personal_info_desc: 'Tell us about yourself',
+    personal: 'Personal',
+    family: 'Family',
+    committee: 'Committee',
+    full_name: 'Full Names',
     email: 'Email',
     phone: 'Phone',
     gender: 'Gender',
@@ -33,6 +40,7 @@ const translations = {
     choose_photo: 'Choose Photo',
     no_file_chosen: 'No file chosen',
     family_info: 'Family Information',
+    family_info_desc: 'Select your subfamily and describe your role',
     subfamily: 'Subfamily',
     intwari: 'INTWARI',
     intwari_desc: 'The Brave Ones',
@@ -40,7 +48,10 @@ const translations = {
     ingenzi_desc: 'The Excellent Ones',
     isange: 'ISANGE',
     isange_desc: 'The Peaceful Ones',
-    family_name: 'Family/Household Name',
+    family_name: 'Family Names',
+    school_university: 'School / University',
+    school_hint: 'The school or university where you study',
+    school_not_set: 'School not provided',
     role_in_family: 'Role in Family',
     select_role: 'Select role',
     parent: 'Parent',
@@ -50,13 +61,22 @@ const translations = {
     other_role: 'Other',
     position_in_itetero: 'Position in ITETERO (if any)',
     account_info: 'Account Information',
+    account_info_desc: 'Create your login credentials',
+    account: 'Account',
+    your_role: 'Your Role',
+    your_role_hint: 'Write the role you serve in the family or ITETERO',
+    phone_optional: 'Phone (optional)',
     confirm_password: 'Confirm Password',
     password_strength: 'Password strength',
     terms_conditions: 'Terms & Conditions',
     privacy_policy: 'Privacy Policy',
     submit_registration: 'Submit Registration',
     have_account: 'Already have an account?',
-    registration_note: 'Your registration will be reviewed by an administrator. You\'ll be notified once approved.',
+    registration_note: 'You can sign in and join your family chats immediately after registering.',
+    committee_request: 'Committee Role Request (Optional)',
+    committee_request_desc: 'You can request a committee position. Approval is subject to admin review. Your requested role may differ from your assigned role.',
+    security: 'Security',
+    security_desc: 'Confirm your invitation code and accept the terms',
     reset_password: 'Reset Password',
     reset_instructions: 'Enter your email or phone to receive a reset link',
     send_reset_link: 'Send Reset Link',
@@ -66,6 +86,39 @@ const translations = {
     pending_notification: 'You will receive a notification once your account is approved.',
     sign_out: 'Sign Out',
 
+    // Auth / Landing
+    aerg_family_connection: 'AERG Family Connection',
+    stay_connected: 'Stay connected with your family, share, communicate and grow together.',
+    login_to_itetero: 'Login to ITETERO',
+    access_account_securely: 'Access your account securely',
+    email_address: 'Email Address',
+    username_or_email: 'Username or Email',
+    username: 'Username',
+    username_hint: '3–20 characters: lowercase letters, numbers, dots, dashes or underscores',
+    create_account_cta: 'Create Account',
+    one_family_one_vision: 'One Family · One Vision',
+    secure: 'Secure',
+    private: 'Private',
+    fast: 'Fast',
+    auth_copyright: 'ITETERO © 2026 · All rights reserved',
+    together_stronger: 'Together, Stronger',
+
+    // Public Homepage
+    welcome_itetero: 'Welcome to ITETERO',
+    family_platform: 'A Private Family Communication Platform',
+    hero_desc: 'Connect with your INTWARI, INGENZI, and ISANGE family members. Share moments, communicate securely, and stay updated on family events.',
+    invitation_code: 'Invitation Code',
+    invite_code: 'Invitation Code',
+    invite_code_hint: 'Get your invitation code from a super admin',
+    invalid_invite_code: 'Invalid invitation code. Please try again.',
+    intwari_family: 'INTWARI Family',
+    intwari_family_desc: 'The Brave Ones - Courage and leadership',
+    ingenzi_family: 'INGENZI Family',
+    ingenzi_family_desc: 'The Excellent Ones - Achievement and excellence',
+    isange_family: 'ISANGE Family',
+    isange_family_desc: 'The Peaceful Ones - Harmony and unity',
+    footer_text: '© 2026 ITETERO - AERG Family Connection. All rights reserved.',
+
     // Navigation
     home: 'Home',
     dashboard: 'Dashboard',
@@ -73,11 +126,15 @@ const translations = {
     gallery: 'Gallery',
     events: 'Events',
     announcements: 'Announcements',
+    news: 'News',
     about: 'About',
     admin: 'Admin',
+    manage_app: 'Manage App',
     more: 'More',
     profile: 'Profile',
     settings: 'Settings',
+    family_info: 'Family Info',
+    directory: 'Directory',
 
     // Home Page
     welcome_to_itetero: 'Welcome to ITETERO',
@@ -96,6 +153,11 @@ const translations = {
     no_events: 'No upcoming events',
     no_photos: 'No photos yet',
 
+    // Family Information
+    family_overview: 'Family Overview',
+    subfamilies_detail: 'Subfamilies Detail',
+    family_info: 'Family Information',
+
     // Dashboard
     welcome: 'Welcome',
     your_subfamily: 'Your Subfamily',
@@ -108,6 +170,36 @@ const translations = {
     important_activities: 'Important Activities',
     member_directory: 'Member Directory',
     my_profile: 'My Profile',
+
+    // Member Directory
+    directory_desc: 'Find members across the ITETERO family',
+    search_directory: 'Search by name, family name, school or role',
+    all_members: 'All Members',
+    committee_members: 'Committee',
+    no_members_found: 'No members match your search',
+    member_details: 'Member Details',
+    not_shared: 'Not shared',
+
+    // Committee management
+    committee_management: 'Committee Management',
+    committee_desc: 'Appoint committee members and choose exactly what each person can do.',
+    committee_position: 'Committee Position',
+    select_member: 'Select a member',
+    appoint_committee: 'Appoint to Committee',
+    remove_committee: 'Remove from Committee',
+    save_permissions: 'Save',
+    permissions: 'Permissions',
+    permission_canSendOfficialMessages: 'Send official messages',
+    permission_canModerateGroupChats: 'Moderate group chats',
+    permission_canDeleteGroupMessages: 'Delete group messages',
+    permission_canPublishNews: 'Publish news',
+    permission_canManageNews: 'Manage news',
+    permission_canManageEvents: 'Manage events',
+    permission_canUploadGallery: 'Upload gallery media',
+    permission_canManageGallery: 'Manage gallery',
+    permission_canModerateComments: 'Moderate comments',
+    new_member_notification: 'New member registered',
+    member_since: 'Member since',
 
     // Chat
     whole_family_chat: 'Whole Family Chat',
@@ -233,6 +325,12 @@ const translations = {
     filter_by_role: 'Filter by Role',
     all_status: 'All Status',
     all_roles: 'All Roles',
+    invitation_codes: 'Invitation Codes',
+    invitation_codes_desc: 'Generate single-use or multi-use codes for new members. The family code 11nov2006 always works.',
+    code_optional: 'Code (leave blank to auto-generate)',
+    max_uses: 'Maximum uses',
+    expiry_days: 'Expires after (days)',
+    generate_code: 'Generate Code',
 
     // Profile
     edit_profile: 'Edit Profile',
@@ -322,7 +420,12 @@ const translations = {
     register_now: 'Iyandikishe Ubu',
     join_itetero: 'Hunganira ITETERO',
     create_account: 'Funga konti yawe y\'umuryango',
+    create_family_account: 'Fungura konti y\'umuryango wawe kandi uhuze n\'abakunzi bawe',
     personal_info: 'Amakuru Y\'Umuntu',
+    personal_info_desc: 'Tubwire ibikuranga',
+    personal: 'Umuntu',
+    family: 'Umuryango',
+    committee: 'Komite',
     full_name: 'Amazina Yose',
     email: 'Imeyili',
     phone: 'Nnimero',
@@ -337,6 +440,7 @@ const translations = {
     choose_photo: 'Hitamo Ishusho',
     no_file_chosen: 'Nta dosiye yahagazwe',
     family_info: 'Amakuru y\'Umuryango',
+    family_info_desc: 'Hitamo umuryango wawe kandi usobanure inshingano zawe',
     subfamily: 'Umuryango',
     intwari: 'INTWARI',
     intwari_desc: 'Abashumba',
@@ -354,6 +458,11 @@ const translations = {
     other_role: 'Ibindi',
     position_in_itetero: 'Ikiganiro mu ITETERO (iba byo)',
     account_info: 'Amakuru y\'Konti',
+    account_info_desc: 'Kora imeyili n\'ijambobanga byawe',
+    account: 'Konti',
+    your_role: 'Inshingano Yawe',
+    your_role_hint: 'Andika inshingano utanga mu muryango cyangwa ITETERO',
+    phone_optional: 'Nnimero (si ngombwa)',
     confirm_password: 'Emeza Ijambobanga',
     password_strength: 'Imbaraga z\'Ijambobanga',
     terms_conditions: 'Ibikorwa n\'Ibishingiro',
@@ -361,6 +470,10 @@ const translations = {
     submit_registration: 'Ohereza Iyandikishe',
     have_account: 'Ufite konti nyuma?',
     registration_note: 'Iyandikishe ryawe rizabikwa n\'umuyobozi. Uzabonye ubutumwa bwitegurijwe.',
+    committee_request: 'Gusaba Inshingano mu Komite (Bitegetswe)',
+    committee_request_desc: 'Urashobora gusaba inshingano mu komite. Kwemezwa bishingiye ku mugenzuzi. Inshingano usabye ishobora gutandukana n\'iyo uzahabwa.',
+    security: 'Umutekano',
+    security_desc: 'Emeza kodi y\'ivugabutumwa kandi wemere amabwiriza',
     reset_password: 'Ongera Ijambobanga',
     reset_instructions: 'Andika imeyili cyangwa nnimero kugira ufate inyunguruzo yo gukoresha ijambobanga rishya',
     send_reset_link: 'Ohereza Inyunguruzo',
@@ -370,6 +483,39 @@ const translations = {
     pending_notification: 'Uzabonye ubutumwa bwitegurijwe nk\'ico konti yako irakwiriye.',
     sign_out: 'Sohoka',
 
+    // Auth / Landing
+    aerg_family_connection: 'Ihuza ry\'Umuryango wa AERG',
+    stay_connected: 'Gumana n\'umuryango wawe, sangiza, vugana kandi mukure hamwe.',
+    login_to_itetero: 'Injira muri ITETERO',
+    access_account_securely: 'Injira mu konti yawe mu mutekano',
+    email_address: 'Aderesi ya Imeyili',
+    username_or_email: 'Izina ry\'umukoresha cyangwa Imeyili',
+    username: 'Izina ry\'umukoresha',
+    username_hint: 'Inyuguti 3–20: nto, imibare, utudomo, uturongo cyangwa uduce',
+    create_account_cta: 'Fungura Konti',
+    one_family_one_vision: 'Umuryango Umwe · Icyerekezo Kimwe',
+    secure: 'Umutekano',
+    private: 'Ibanga',
+    fast: 'Byihuse',
+    auth_copyright: 'ITETERO © 2026 · Uburenganzira bwose burafitwe',
+    together_stronger: 'Hamwe, Tukomeye',
+
+    // Public Homepage
+    welcome_itetero: 'Murakaza Neza mu ITETERO',
+    family_platform: 'Ikigo cy\'Mumenyekanisha cy\'Umuryango',
+    hero_desc: 'Hunganira n\'abatware b\'umuryango wawe ba INTWARI, INGENZI, na ISANGE. Shyirahamwe ibyizere, vugana n\'umutekano, kandi ube kumenyereye ibikorwa by\'umuryango.',
+    invitation_code: 'Kodi y\'Ivugabutumwa',
+    invite_code: 'Kodi y\'Ivugabutumwa',
+    invite_code_hint: 'Fata kodi y\'ivugabutumwa ku muyobozi mukuru',
+    invalid_invite_code: 'Kodi y\'ivugabutumwa ntiyemewe. Ongera ugerageze.',
+    intwari_family: 'Umuryango wa INTWARI',
+    intwari_family_desc: 'Abashumba - Urumuri n\'Uyobozi',
+    ingenzi_family: 'Umuryango wa INGENZI',
+    ingenzi_family_desc: 'Bakomeye - Imyizerere n\'Ubuziranenge',
+    isange_family: 'Umuryango wa ISANGE',
+    isange_family_desc: 'Bamateka - Umuhoro n\'Ubumwe',
+    footer_text: '© 2026 ITETERO - Guhunganira Umuryango wa AERG. Uburenganzira bwose bufunguwe.',
+
     // Navigation
     home: 'Ahabanza',
     dashboard: 'Dushobozi',
@@ -377,11 +523,14 @@ const translations = {
     gallery: 'Ibishusho',
     events: 'Ibikorwa',
     announcements: 'Ibitangazamakuru',
+    news: 'Amakuru',
     about: 'Ibyerekeye',
     admin: 'Uyobozi',
+    manage_app: 'Genzura Porogaramu',
     more: 'Bindi',
     profile: 'Porofile',
     settings: 'Amasezerano',
+    family_info: 'Amakuru y\'Umuryango',
 
     // Home Page
     welcome_to_itetero: 'Murakaza Neza mu ITETERO',
@@ -399,6 +548,11 @@ const translations = {
     no_announcements: 'Nta bitangazamakuru byaba',
     no_events: 'Nta bikorwa bizaza',
     no_photos: 'Nta bishusho byaba',
+
+    // Family Information
+    family_overview: 'Ibigaraguzo by\'Umuryango',
+    subfamilies_detail: 'Ibisa nka bye by\'Imiryango',
+    family_info: 'Amakuru y\'Umuryango',
 
     // Dashboard
     welcome: 'Murakaza',
@@ -537,6 +691,12 @@ const translations = {
     filter_by_role: 'Kagira Ikiganiro',
     all_status: 'Imbere Yose',
     all_roles: 'Ibiganiro Byose',
+    invitation_codes: 'Kodi z\'Ivugabutumwa',
+    invitation_codes_desc: 'Kora kodi z\'abanyamuryango bashya. Kodi y\'umuryango 11nov2006 ikora buri gihe.',
+    code_optional: 'Kodi (siga ubusa niba ushaka iyikorwa yonyine)',
+    max_uses: 'Umubare ntarengwa w\'abayikoresha',
+    expiry_days: 'Irangira nyuma y\'iminsi',
+    generate_code: 'Kora Kodi',
 
     // Profile
     edit_profile: 'Hindura Porofile',
@@ -624,11 +784,8 @@ export class LanguageManager {
     // Apply saved language
     this.applyLanguage(this.currentLang);
 
-    // Update toggle button
-    const langToggle = document.getElementById('language-toggle');
-    if (langToggle) {
-      langToggle.querySelector('.lang-text').textContent = this.currentLang.toUpperCase();
-    }
+    // Update toggle buttons
+    this.updateToggles(this.currentLang);
 
     // Translate static elements
     this.translatePage();
@@ -650,11 +807,13 @@ export class LanguageManager {
     // Notify listeners
     this.listeners.forEach(cb => cb(lang));
 
-    // Update toggle button
-    const langToggle = document.getElementById('language-toggle');
-    if (langToggle) {
-      langToggle.querySelector('.lang-text').textContent = lang.toUpperCase();
-    }
+    // Update toggle buttons
+    this.updateToggles(lang);
+  }
+
+  updateToggles(lang) {
+    document.querySelectorAll('#language-toggle .lang-text, #auth-language-toggle .lang-text')
+      .forEach(el => { el.textContent = lang.toUpperCase(); });
   }
 
   applyLanguage(lang) {

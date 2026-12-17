@@ -231,9 +231,15 @@ export class AboutManager {
     form.querySelector('[name="section"]').value = section;
     textarea.value = this.content[section] || '';
 
-    window.App?.managers.modal?.open(content).then(result => {
-      if (result) this.handleEditSubmit(section, result);
+    // The form lives in a <template>, so it only enters the document when the
+    // modal opens. Bind its submit handler here.
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.handleEditSubmit(section, textarea.value);
+      window.App?.managers.modal?.close();
     });
+
+    window.App?.managers.modal?.open(content);
   }
 
   async handleEditSubmit(section, content) {

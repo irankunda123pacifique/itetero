@@ -6,32 +6,42 @@ import {
   collection,
   query,
   where,
-  orderBy,
   limit,
-  getDocs,
   onSnapshot,
   doc,
   updateDoc,
-  serverTimestamp,
-  addDoc
+  writeBatch,
+  serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 export class NotificationManager {
   constructor(messaging, db) {
     this.messaging = messaging;
     this.db = db;
-    this.unsubscribes = [];
+    this.items = [];
     this.notificationPanel = null;
+    this.unsubscribes = [];
+    this.ownItems = new Map();
+    this.adminItems = new Map();
   }
 
   async init() {
     this.createNotificationPanel();
-    await this.requestPermission();
+    this.bindPanelEvents();
     this.setupMessagingListener();
+
+    const userData = window.App?.userData;
+    if (userData?.id) {
+      this.startTracking(userData);
+    }
   }
 
   createNotificationPanel() {
-    // Create notification panel element
+    if (document.getElementById('notification-panel')) {
+      this.notificationPanel = document.getElementById('notification-panel');
+      return;
+    }
+
     this.notificationPanel = document.createElement('div');
     this.notificationPanel.className = 'notification-panel hidden';
     this.notificationPanel.id = 'notification-panel';
@@ -55,9 +65,27 @@ export class NotificationManager {
     document.body.appendChild(this.notificationPanel);
   }
 
+  bindPanelEvents() {
+    if (!this.notificationPanel) return;
+
+    this.notificationPanel.querySelector('#close-notification-panel')
+      ?.addEventListener('click', () => this.closePanel());
+
+    this.notificationPanel.querySelector('#mark-all-read')
+      ?.addEventListener('click', () => this.markAllAsRead());
+
+    this.notificationPanel.querySelector('#notification-panel-body')
+      ?.addEventListener('click', (event) => {
+        const button = event.target.closest('.mark-read-btn');
+        if (!button) return;
+        this.markAsRead(button.dataset.notificationId);
+      });
+  }
+
   async requestPermission() {
     if (!this.messaging) return;
     try {
+      if (!('Notification' in window)) return;
       const permission = await Notification.requestPermission();
       if (permission === 'granted') {
         await this.messaging.getToken({ vapidKey: 'YOUR_VAPID_KEY' });
@@ -69,57 +97,118 @@ export class NotificationManager {
 
   setupMessagingListener() {
     if (!this.messaging) return;
-    // onMessage listener for foreground messages
-    // import { onMessage } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
-    // onMessage(this.messaging, (payload) => this.showNotification(payload));
+    // Foreground push handling will be enabled when a VAPID key is configured.
   }
 
-  async loadNotifications(userId) {
-    const container = document.getElementById('notification-panel-body');
-    if (!container) return;
+  isAdmin() {
+    const userData = window.App?.userData;
+    return Boolean(userData && ['super_admin', 'itetero_admin'].includes(userData.role));
+  }
 
-    try {
-      const q = query(
+  startTracking(userData) {
+    this.stopTracking();
+    if (!userData?.id) return;
+
+    this.unsubscribes.push(onSnapshot(
+      query(
         collection(this.db, 'notifications'),
-        where('userId', '==', userId),
-        orderBy('createdAt', 'desc'),
+        where('userId', '==', userData.id),
         limit(50)
-      );
-      const snapshot = await getDocs(q);
+      ),
+      snapshot => {
+        this.ownItems = this.mapSnapshot(snapshot);
+        this.refresh();
+      },
+      error => console.error('Error loading notifications:', error)
+    ));
 
-      if (snapshot.empty) {
-        container.innerHTML = '<p class="empty-state" data-i18n="no_notifications">No notifications</p>';
-        return;
-      }
-
-      container.innerHTML = snapshot.docs.map(doc => {
-        const data = doc.data();
-        return this.renderNotificationItem(doc.id, data);
-      }).join('');
-    } catch (error) {
-      console.error('Error loading notifications:', error);
-      container.innerHTML = '<p class="empty-state error">Failed to load notifications</p>';
+    if (this.isAdmin()) {
+      this.unsubscribes.push(onSnapshot(
+        query(
+          collection(this.db, 'notifications'),
+          where('audience', '==', 'admins'),
+          limit(50)
+        ),
+        snapshot => {
+          this.adminItems = this.mapSnapshot(snapshot);
+          this.refresh();
+        },
+        error => console.error('Error loading admin notifications:', error)
+      ));
     }
   }
 
+  stopTracking() {
+    this.unsubscribes.forEach(unsubscribe => unsubscribe());
+    this.unsubscribes = [];
+    this.ownItems.clear();
+    this.adminItems.clear();
+    this.items = [];
+    this.updateBadge(this.items);
+  }
+
+  mapSnapshot(snapshot) {
+    const items = new Map();
+    snapshot.docs.forEach(item => items.set(item.id, { id: item.id, ...item.data() }));
+    return items;
+  }
+
+  refresh() {
+    const merged = new Map([...this.ownItems, ...this.adminItems]);
+    this.items = [...merged.values()].sort((a, b) => {
+      const aTime = a.createdAt?.toMillis?.() || a.createdAt?.seconds * 1000 || 0;
+      const bTime = b.createdAt?.toMillis?.() || b.createdAt?.seconds * 1000 || 0;
+      return bTime - aTime;
+    });
+
+    this.updateBadge(this.items);
+    this.renderItems();
+  }
+
+  renderItems() {
+    const container = document.getElementById('notification-panel-body');
+    if (!container) return;
+
+    if (this.items.length === 0) {
+      container.innerHTML = '<p class="empty-state" data-i18n="no_notifications">No notifications</p>';
+      return;
+    }
+
+    container.innerHTML = this.items.map(item => this.renderNotificationItem(item.id, item)).join('');
+  }
+
+  updateBadge(items = this.items) {
+    const badge = document.getElementById('notification-badge');
+    if (!badge) return;
+    const unread = items.filter(item => !item.read).length;
+    badge.textContent = unread > 99 ? '99+' : String(unread);
+    badge.classList.toggle('hidden', unread === 0);
+  }
+
   renderNotificationItem(id, data) {
+    const unread = !data.read;
     return `
-      <article class="notification-item ${!data.read ? 'unread' : ''}" data-notification-id="${id}">
+      <article class="notification-item ${unread ? 'unread' : ''}" data-notification-id="${id}">
         <div class="notification-icon">
           ${this.getNotificationIcon(data.type)}
         </div>
         <div class="notification-content">
-          <h4>${data.title}</h4>
-          <p>${data.body}</p>
+          <h4>${this.escapeHtml(data.title || '')}</h4>
+          <p>${this.escapeHtml(data.message || data.body || '')}</p>
           <time>${this.formatRelativeTime(data.createdAt)}</time>
         </div>
-        ${!data.read ? '<button class="btn btn-icon btn-sm mark-read-btn" data-notification-id="' + id + '" aria-label="Mark as read"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg></button>' : ''}
+        ${unread ? `
+          <button class="btn btn-icon btn-sm mark-read-btn" data-notification-id="${id}" aria-label="Mark as read">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
+        ` : ''}
       </article>
     `;
   }
 
   getNotificationIcon(type) {
     const icons = {
+      new_member: '👤',
       message: '💬',
       announcement: '📢',
       event: '📅',
@@ -148,8 +237,9 @@ export class NotificationManager {
     if (!this.notificationPanel) return;
     const isHidden = this.notificationPanel.classList.toggle('hidden');
     if (!isHidden) {
-      const userData = window.App?.userData;
-      if (userData) this.loadNotifications(userData.id);
+      // Ask for push permission only when the member actually opens the panel.
+      this.requestPermission().catch(() => {});
+      this.refresh();
     }
   }
 
@@ -170,21 +260,32 @@ export class NotificationManager {
     }
   }
 
-  async markAllAsRead(userId) {
+  async markAllAsRead() {
     try {
-      const q = query(
-        collection(this.db, 'notifications'),
-        where('userId', '==', userId),
-        where('read', '==', false)
-      );
-      const snapshot = await getDocs(q);
+      const unread = this.items.filter(item => !item.read);
+      if (unread.length === 0) return;
+
       const batch = writeBatch(this.db);
-      snapshot.docs.forEach(doc => {
-        batch.update(doc.ref, { read: true, readAt: serverTimestamp() });
+      unread.forEach(item => {
+        batch.update(doc(this.db, 'notifications', item.id), {
+          read: true,
+          readAt: serverTimestamp()
+        });
       });
       await batch.commit();
     } catch (error) {
       console.error('Error marking all as read:', error);
+      window.App?.managers.toast?.error('Failed to mark notifications as read');
     }
+  }
+
+  escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[char]));
   }
 }

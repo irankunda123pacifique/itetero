@@ -2,11 +2,16 @@
    Navigation Manager
    ========================================================================== */
 
+import { hasCommitteeAccess, isCommitteePending } from '../utils/roles.js?v=46';
+
 export class NavigationManager {
   constructor() {
     this.pages = new Map();
-    this.currentPage = 'home';
+    this.currentPage = 'dashboard';
     this.isMobile = window.innerWidth <= 768;
+    // Page markup is generated from user data only, so it can be reused for
+    // instant revisits; live data is re-rendered by each manager's onPageLoad.
+    this.pageCache = new Map();
     this.init();
   }
 
@@ -16,19 +21,39 @@ export class NavigationManager {
     this.registerPage('register', () => this.showAuthPage('register-page'));
     this.registerPage('forgot', () => this.showAuthPage('forgot-page'));
     this.registerPage('pending', () => this.showAuthPage('pending-page'));
-    this.registerPage('home', () => this.loadPage('home'));
     this.registerPage('dashboard', () => this.loadPage('dashboard'));
     this.registerPage('chats', () => this.loadPage('chats'));
+    this.registerPage('directory', () => this.loadPage('directory'));
     this.registerPage('gallery', () => this.loadPage('gallery'));
     this.registerPage('events', () => this.loadPage('events'));
     this.registerPage('announcements', () => this.loadPage('announcements'));
     this.registerPage('about', () => this.loadPage('about'));
+    this.registerPage('committee', () => this.loadPage('committee'));
     this.registerPage('admin', () => this.loadPage('admin'));
     this.registerPage('profile', () => this.loadPage('profile'));
     this.registerPage('settings', () => this.loadPage('settings'));
+    this.registerPage('family-info', () => this.loadPage('family-info'));
 
     // Initial resize check
     this.handleResize();
+    this.applyRoleVisibility();
+  }
+
+  applyRoleVisibility() {
+    const isAdmin = this.isAdmin();
+    document.querySelectorAll('.admin-only').forEach(element => {
+      element.style.display = isAdmin
+        ? (element.tagName === 'HR' ? 'block' : 'flex')
+        : 'none';
+    });
+
+    const userData = window.App?.userData;
+    const canSeeCommittee = isAdmin || hasCommitteeAccess(userData) || isCommitteePending(userData);
+    document.querySelectorAll('.committee-only').forEach(element => {
+      element.style.display = canSeeCommittee
+        ? (element.tagName === 'HR' ? 'block' : 'flex')
+        : 'none';
+    });
   }
 
   registerPage(name, handler) {
@@ -38,8 +63,8 @@ export class NavigationManager {
   async navigate(pageName, params = {}) {
     // Check if page exists
     if (!this.pages.has(pageName)) {
-      console.warn(`Page ${pageName} not found, redirecting to home`);
-      pageName = 'home';
+      console.warn(`Page ${pageName} not found, redirecting to dashboard`);
+      pageName = 'dashboard';
     }
 
     // Check permissions for protected pages
@@ -55,14 +80,27 @@ export class NavigationManager {
       return;
     }
 
+    if (pageName === 'committee') {
+      const userData = window.App?.userData;
+      if (!this.isAdmin() && !hasCommitteeAccess(userData) && !isCommitteePending(userData)) {
+        window.App?.managers.toast?.error('Committee access is limited to approved committee members');
+        this.navigate('dashboard');
+        return;
+      }
+    }
+
     // Update URL hash (for browser history)
     window.location.hash = pageName;
+
+    // Let the previous page release its Firestore listeners.
+    if (pageName !== this.currentPage) this.cleanupCurrentPage();
 
     // Hide all pages
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.auth-page').forEach(p => p.classList.remove('active'));
 
     // Update navigation active states
+    this.applyRoleVisibility();
     this.updateActiveNav(pageName);
 
     // Call page handler
@@ -70,6 +108,10 @@ export class NavigationManager {
     if (handler) {
       try {
         await handler(params);
+        if (pageName === 'chats' && params.chat) {
+          if (params.chat === 'new') window.App?.managers.chat?.showMemberPicker?.();
+          else window.App?.managers.chat?.openConversation?.(params.chat);
+        }
       } catch (error) {
         console.error(`Error loading page ${pageName}:`, error);
         window.App?.managers.toast?.error('Failed to load page');
@@ -83,8 +125,15 @@ export class NavigationManager {
   }
 
   requiresAuth(pageName) {
-    const protectedPages = ['dashboard', 'chats', 'gallery', 'events', 'announcements', 'profile', 'settings', 'admin'];
+    const protectedPages = ['dashboard', 'chats', 'directory', 'gallery', 'events', 'announcements', 'profile', 'settings', 'admin', 'family-info', 'committee'];
     return protectedPages.includes(pageName);
+  }
+
+  cleanupCurrentPage() {
+    const managers = window.App?.managers || {};
+    const managerNames = { chats: 'chat', 'family-info': 'familyInfo' };
+    const manager = managers[managerNames[this.currentPage] || this.currentPage];
+    if (manager?.cleanup) manager.cleanup();
   }
 
   isAdmin() {
@@ -93,6 +142,7 @@ export class NavigationManager {
   }
 
   showAuthPage(pageId) {
+    document.querySelectorAll('.auth-page').forEach(page => page.classList.remove('active'));
     document.getElementById(pageId)?.classList.add('active');
     document.getElementById('auth-container')?.classList.remove('hidden');
     document.getElementById('main-app')?.classList.add('hidden');
@@ -101,6 +151,17 @@ export class NavigationManager {
   async loadPage(pageName) {
     const contentContainer = document.getElementById('page-content');
     if (!contentContainer) return;
+
+    const cachedHtml = this.pageCache.get(pageName);
+    if (cachedHtml) {
+      contentContainer.innerHTML = `
+      <div class="page active" id="${pageName}-page">
+        ${cachedHtml}
+      </div>
+    `;
+      this.initPageScripts(pageName);
+      return;
+    }
 
     // Show loading state
     contentContainer.innerHTML = `
@@ -115,14 +176,14 @@ export class NavigationManager {
     // Get page content from manager
     let html = '';
     switch (pageName) {
-      case 'home':
-        html = await this.getHomePage();
-        break;
       case 'dashboard':
         html = await window.App?.managers.dashboard?.getContent();
         break;
       case 'chats':
         html = await window.App?.managers.chat?.getContent();
+        break;
+      case 'directory':
+        html = await window.App?.managers.directory?.getContent();
         break;
       case 'gallery':
         html = await window.App?.managers.gallery?.getContent();
@@ -139,11 +200,17 @@ export class NavigationManager {
       case 'admin':
         html = await window.App?.managers.admin?.getContent();
         break;
+      case 'committee':
+        html = await window.App?.managers.committee?.getContent();
+        break;
       case 'profile':
         html = await window.App?.managers.profile?.getContent();
         break;
       case 'settings':
         html = await window.App?.managers.settings?.getContent();
+        break;
+      case 'family-info':
+        html = await window.App?.managers.familyInfo?.getContent();
         break;
       default:
         html = '<div class="card"><div class="card-body"><p>Page not found</p></div></div>';
@@ -155,22 +222,29 @@ export class NavigationManager {
       </div>
     `;
 
+    // Dashboard and profile markup embed live account details, so they are
+    // always regenerated.
+    if (!['dashboard', 'profile'].includes(pageName) && html) {
+      this.pageCache.set(pageName, html);
+    }
+
     // Initialize page-specific functionality
     this.initPageScripts(pageName);
   }
 
-  async getHomePage() {
-    // This will be populated by the home page module
-    return window.App?.managers.home?.getContent() || '<div class="card"><div class="card-body"><p>Welcome to ITETERO</p></div></div>';
+  clearPageCache() {
+    this.pageCache.clear();
   }
 
   initPageScripts(pageName) {
     // Re-attach event listeners for dynamically loaded content
     this.attachDynamicListeners();
 
-    // Call page-specific init
-    if (window.App?.managers[pageName]?.onPageLoad) {
-      window.App.managers[pageName].onPageLoad();
+    // Call page-specific init. Some page keys differ from their manager key.
+    const managerNames = { chats: 'chat', 'family-info': 'familyInfo' };
+    const manager = window.App?.managers[managerNames[pageName] || pageName];
+    if (manager?.onPageLoad) {
+      manager.onPageLoad();
     }
   }
 
@@ -228,11 +302,6 @@ export class NavigationManager {
     document.querySelectorAll('.bottom-nav-item').forEach(item => {
       item.classList.toggle('active', item.dataset.page === pageName);
     });
-
-    // More menu
-    document.querySelectorAll('.more-menu-item').forEach(item => {
-      item.classList.toggle('active', item.dataset.page === pageName);
-    });
   }
 
   toggleUserMenu() {
@@ -255,32 +324,8 @@ export class NavigationManager {
     }
   }
 
-  openMoreMenu() {
-    const menu = document.getElementById('more-menu');
-    if (menu) {
-      menu.classList.remove('hidden');
-      document.body.style.overflow = 'hidden';
-    }
-  }
-
-  closeMoreMenu() {
-    const menu = document.getElementById('more-menu');
-    if (menu) {
-      menu.classList.add('hidden');
-      document.body.style.overflow = '';
-    }
-  }
-
   handleResize() {
-    const wasMobile = this.isMobile;
     this.isMobile = window.innerWidth <= 768;
-
-    if (wasMobile !== this.isMobile) {
-      // Handle responsive changes
-      if (!this.isMobile) {
-        this.closeMoreMenu();
-      }
-    }
   }
 
   getCurrentPage() {
