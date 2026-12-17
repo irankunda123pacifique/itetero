@@ -1,17 +1,41 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="ITETERO - AERG Family Connection & Communication System">
-  <meta name="theme-color" content="#2E7D32">
+  <meta name="theme-color" content="#0A0A0A">
+  <meta name="theme-color" content="#F5F5F5" media="(prefers-color-scheme: light)">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="ITETERO">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="ITETERO FAMILY">
+  <meta name="application-name" content="ITETERO FAMILY">
+  <meta name="format-detection" content="telephone=no">
   <link rel="manifest" href="/manifest.json">
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="apple-touch-icon" href="/icon-192.png">
-  <link rel="stylesheet" href="/src/css/main.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=46">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=46">
+  <link rel="apple-touch-icon" href="/icon-180.png?v=46">
+  <link rel="apple-touch-startup-image" href="/splash-1170x2532.png?v=46" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)">
+  <link rel="apple-touch-startup-image" href="/splash-1284x2778.png?v=46" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)">
+  <link rel="apple-touch-startup-image" href="/splash-1242x2688.png?v=46" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3)">
+  <link rel="apple-touch-startup-image" href="/splash-1125x2436.png?v=46" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)">
+  <link rel="apple-touch-startup-image" href="/splash-828x1792.png?v=46" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2)">
+  <link rel="apple-touch-startup-image" href="/splash-750x1334.png?v=46" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)">
+  <link rel="apple-touch-startup-image" href="/splash-1536x2048.png?v=46" media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2)">
+  <link rel="apple-touch-startup-image" href="/splash-2048x2732.png?v=46" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com">
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com">
+  <link rel="preconnect" href="https://securetoken.googleapis.com">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js" crossorigin>
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js" crossorigin>
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js" crossorigin>
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js" crossorigin>
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js" crossorigin>
+  <link rel="modulepreload" href="/js/firebase-config.js">
+  <link rel="modulepreload" href="/js/app.js?v=46">
+  <link rel="stylesheet" href="/src/css/main.css?v=46">
   <title>ITETERO - AERG Family Connection</title>
 </head>
 <body>
@@ -22,342 +46,489 @@
       <p class="loading-text" data-i18n="loading">Loading...</p>
     </div>
 
-    <!-- Public Homepage (shown before login) -->
-    <div id="public-homepage" class="public-homepage">
-      <header class="public-header">
-        <div class="public-logo">
-          <svg viewBox="0 0 80 80" class="logo-icon-large">
-            <circle cx="40" cy="40" r="38" fill="var(--primary-color)" />
-            <path d="M40 16 C53.5 16 64 26.5 64 40 C64 53.5 53.5 64 40 64 C26.5 64 16 53.5 16 40 C16 26.5 26.5 16 40 16 Z" fill="white" />
-            <path d="M26 40 L36 50 L54 30" stroke="var(--primary-color)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          <span class="brand-name-large">ITETERO</span>
-        </div>
-      </header>
-      <main class="public-main">
-        <section class="hero-section">
-          <div class="hero-content">
-            <h1 class="hero-title" data-i18n="welcome_itetero">Welcome to ITETERO</h1>
-            <p class="hero-subtitle" data-i18n="family_platform">A Private Family Communication Platform</p>
-            <p class="hero-description" data-i18n="hero_desc">Connect with your INTWARI, INGENZI, and ISANGE family members. Share moments, communicate securely, and stay updated on family events.</p>
-            <div class="hero-actions">
-              <button type="button" class="btn btn-primary btn-lg" id="public-login-btn" data-i18n="sign_in">Sign In</button>
-              <button type="button" class="btn btn-outline btn-lg" id="public-register-btn" data-i18n="create_account">Create Account</button>
-            </div>
-          </div>
-          <div class="hero-visual">
-            <div class="hero-illustration">
-              <svg viewBox="0 0 400 400" class="hero-svg">
-                <circle cx="200" cy="100" r="60" fill="var(--primary-color)" opacity="0.1"/>
-                <circle cx="200" cy="100" r="50" fill="var(--primary-color)"/>
-                <text x="200" y="115" text-anchor="middle" fill="white" font-size="32" font-weight="bold">👨‍👩‍👧‍👦</text>
-                <g transform="translate(200, 220)">
-                  <circle cx="-140" cy="-40" r="45" fill="#C62828" opacity="0.1"/>
-                  <circle cx="-140" cy="-40" r="35" fill="#C62828"/>
-                  <text x="-140" y="-30" text-anchor="middle" fill="white" font-size="24">⚔️</text>
-                  <circle cx="140" cy="-40" r="45" fill="#F57C00" opacity="0.1"/>
-                  <circle cx="140" cy="-40" r="35" fill="#F57C00"/>
-                  <text x="140" y="-30" text-anchor="middle" fill="white" font-size="24">💎</text>
-                  <circle cx="0" cy="90" r="45" fill="#1976D2" opacity="0.1"/>
-                  <circle cx="0" cy="90" r="35" fill="#1976D2"/>
-                  <text x="0" y="100" text-anchor="middle" fill="white" font-size="24">🕊️</text>
-                </g>
-              </svg>
-            </div>
-          </div>
-        </section>
-        <section class="features-section">
-          <div class="features-grid">
-            <article class="feature-card">
-              <div class="feature-icon" style="background: linear-gradient(135deg, #C62828, #EF5350)">⚔️</div>
-              <h3 data-i18n="intwari_family">INTWARI Family</h3>
-              <p data-i18n="intwari_family_desc">The Brave Ones - Courage and leadership</p>
-            </article>
-            <article class="feature-card">
-              <div class="feature-icon" style="background: linear-gradient(135deg, #F57C00, #FFB74D)">💎</div>
-              <h3 data-i18n="ingenzi_family">INGENZI Family</h3>
-              <p data-i18n="ingenzi_family_desc">The Excellent Ones - Achievement and excellence</p>
-            </article>
-            <article class="feature-card">
-              <div class="feature-icon" style="background: linear-gradient(135deg, #1976D2, #64B5F6)">🕊️</div>
-              <h3 data-i18n="isange_family">ISANGE Family</h3>
-              <p data-i18n="isange_family_desc">The Peaceful Ones - Harmony and unity</p>
-            </article>
-          </div>
-        </section>
-      </main>
-      <footer class="public-footer">
-        <p data-i18n="footer_text">&copy; 2025 ITETERO - AERG Family Connection. All rights reserved.</p>
-      </footer>
-    </div>
 
     <!-- Auth Pages Container -->
     <div id="auth-container" class="auth-container hidden">
       <!-- Login Page -->
       <div id="login-page" class="auth-page active">
-        <div class="auth-card">
-          <div class="auth-header">
-            <div class="logo-small">
-              <svg viewBox="0 0 60 60" class="logo-icon">
-                <circle cx="30" cy="30" r="28" fill="var(--primary-color)" />
-                <path d="M30 12 C40 12 48 20 48 30 C48 40 40 48 30 48 C20 48 12 40 12 30 C12 20 20 12 30 12 Z" fill="white" />
-                <path d="M20 30 L27 37 L40 24" stroke="var(--primary-color)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </div>
-            <h1 data-i18n="welcome_back">Welcome Back</h1>
-            <p data-i18n="sign_in_to_continue">Sign in to your ITETERO account</p>
-          </div>
-          <form id="login-form" class="auth-form">
-            <div class="form-group">
-              <label for="login-email" data-i18n="email_or_phone">Email or Phone</label>
-              <input type="text" id="login-email" name="identifier" required autocomplete="username" placeholder="Enter email or phone">
-            </div>
-            <div class="form-group">
-              <label for="login-password" data-i18n="password">Password</label>
-              <div class="password-input-wrapper">
-                <input type="password" id="login-password" name="password" required autocomplete="current-password" placeholder="Enter password">
-                <button type="button" class="toggle-password" aria-label="Toggle password visibility">
-                  <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                    <circle cx="12" cy="12" r="3"></circle>
-                  </svg>
-                  <svg class="eye-closed hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                    <line x1="1" y1="1" x2="23" y2="23"></line>
-                  </svg>
-                </button>
+        <div class="auth-layout">
+          <aside class="auth-branding auth-branding-photo">
+            <div class="auth-branding-content">
+              <div class="auth-brand">
+                <svg viewBox="0 0 64 64" class="auth-brand-icon" aria-hidden="true">
+                  <circle cx="20" cy="25" r="5" fill="currentColor"/>
+                  <circle cx="44" cy="25" r="5" fill="currentColor"/>
+                  <circle cx="32" cy="17" r="5" fill="currentColor"/>
+                  <path d="M8 44c0-7.2 5.8-13 13-13 3.6 0 6.9 1.5 9.2 3.9A8.7 8.7 0 0 1 37 31c3.3 0 6.3 1.9 7.7 4.7A13 13 0 0 1 56 44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+                <div class="auth-brand-text">
+                  <span class="auth-brand-name">ITETERO</span>
+                  <span class="auth-brand-sub" data-i18n="aerg_family_connection">AERG Family Connection</span>
+                </div>
               </div>
+              <div class="auth-brand-body">
+                <h1 data-i18n="welcome_back">Welcome Back!</h1>
+                <p data-i18n="stay_connected">Stay connected with your family, share, communicate and grow together.</p>
+                <div class="branding-features">
+                  <div class="branding-feature">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                    <span data-i18n="secure_private">Secure &amp; Private</span>
+                  </div>
+                  <div class="branding-feature">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    <span data-i18n="family_focused">Family Focused</span>
+                  </div>
+                  <div class="branding-feature">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    <span data-i18n="always_connected">Always Connected</span>
+                  </div>
+                </div>
+              </div>
+              <p class="auth-brand-tagline" data-i18n="one_family_one_vision">One Family &middot; One Vision</p>
             </div>
-            <div class="form-options">
-              <label class="checkbox-wrapper">
-                <input type="checkbox" id="remember-me" name="rememberMe">
-                <span class="checkmark"></span>
-                <span data-i18n="remember_me">Remember me</span>
-              </label>
-              <a href="#" id="forgot-password-link" class="forgot-link" data-i18n="forgot_password">Forgot Password?</a>
+          </aside>
+          <div class="auth-form-container">
+            <div class="auth-card auth-card-login">
+              <div class="auth-lock" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="26" height="26"><rect x="4" y="10" width="16" height="11" rx="2.5"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
+              </div>
+              <div class="auth-header">
+                <h2 data-i18n="login_to_itetero">Login to ITETERO</h2>
+                <p data-i18n="access_account_securely">Access your account securely</p>
+              </div>
+              <form id="login-form" class="auth-form">
+                <div class="form-group">
+                  <label for="login-email" class="sr-only" data-i18n="username_or_email">Username or Email</label>
+                  <div class="input-with-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="20" height="20"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>
+                    <input type="text" id="login-email" name="identifier" required autocomplete="username" placeholder="Username or Email" data-i18n="username_or_email" class="form-input">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="login-password" class="sr-only" data-i18n="password">Password</label>
+                  <div class="password-input-wrapper input-with-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="20" height="20"><rect x="4" y="10" width="16" height="11" rx="2.5"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
+                    <input type="password" id="login-password" name="password" required autocomplete="current-password" placeholder="Password" class="form-input">
+                    <button type="button" class="toggle-password" aria-label="Toggle password visibility">
+                      <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                      <svg class="eye-closed hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="form-options">
+                  <label class="checkbox-wrapper">
+                    <input type="checkbox" id="remember-me" name="rememberMe" checked>
+                    <span class="checkmark"></span>
+                    <span data-i18n="remember_me">Remember Me</span>
+                  </label>
+                  <a href="#" id="forgot-password-link" class="forgot-link" data-i18n="forgot_password">Forgot Password?</a>
+                </div>
+                <button type="submit" class="btn btn-auth-primary btn-full btn-lg">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+                  <span data-i18n="sign_in">Sign In</span>
+                </button>
+              </form>
+              <div class="auth-divider">
+                <span data-i18n="no_account">Don't have an account?</span>
+              </div>
+              <button type="button" class="btn btn-outline btn-full btn-lg auth-create-btn" id="switch-to-register">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" y1="8" x2="19" y2="14"></line><line x1="22" y1="11" x2="16" y2="11"></line></svg>
+                <span data-i18n="create_account_cta">Create Account</span>
+              </button>
             </div>
-            <button type="submit" class="btn btn-primary btn-full" data-i18n="sign_in">Sign In</button>
-          </form>
-          <div class="auth-divider">
-            <span data-i18n="or">or</span>
-          </div>
-          <div class="auth-footer">
-            <p data-i18n="no_account">Don't have an account?</p>
-            <button type="button" id="switch-to-register" class="btn btn-link" data-i18n="register_now">Register Now</button>
           </div>
         </div>
       </div>
 
-      <!-- Register Page -->
+      <!-- Multi-step Register Page -->
       <div id="register-page" class="auth-page">
-        <div class="auth-card">
-          <div class="auth-header">
-            <div class="logo-small">
-              <svg viewBox="0 0 60 60" class="logo-icon">
-                <circle cx="30" cy="30" r="28" fill="var(--primary-color)" />
-                <path d="M30 12 C40 12 48 20 48 30 C48 40 40 48 30 48 C20 48 12 40 12 30 C12 20 20 12 30 12 Z" fill="white" />
-                <path d="M20 30 L27 37 L40 24" stroke="var(--primary-color)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
+        <div class="auth-layout">
+          <aside class="auth-branding auth-branding-photo">
+            <div class="auth-branding-content">
+              <div class="auth-brand">
+                <svg viewBox="0 0 64 64" class="auth-brand-icon" aria-hidden="true">
+                  <circle cx="20" cy="25" r="5" fill="currentColor"/>
+                  <circle cx="44" cy="25" r="5" fill="currentColor"/>
+                  <circle cx="32" cy="17" r="5" fill="currentColor"/>
+                  <path d="M8 44c0-7.2 5.8-13 13-13 3.6 0 6.9 1.5 9.2 3.9A8.7 8.7 0 0 1 37 31c3.3 0 6.3 1.9 7.7 4.7A13 13 0 0 1 56 44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+                <div class="auth-brand-text">
+                  <span class="auth-brand-name">ITETERO</span>
+                  <span class="auth-brand-sub" data-i18n="aerg_family_connection">AERG Family Connection</span>
+                </div>
+              </div>
+              <div class="auth-brand-body">
+                <h1 data-i18n="join_itetero">Join ITETERO</h1>
+                <p data-i18n="create_family_account">Create your family account and connect with your loved ones</p>
+              </div>
+              <div class="registration-progress" id="registration-progress">
+                <div class="progress-step active" data-step="1">
+                  <span class="step-number">1</span>
+                  <span class="step-label" data-i18n="personal">Personal</span>
+                </div>
+                <div class="progress-connector"></div>
+                <div class="progress-step" data-step="2">
+                  <span class="step-number">2</span>
+                  <span class="step-label" data-i18n="family">Family</span>
+                </div>
+                <div class="progress-connector"></div>
+                <div class="progress-step" data-step="3">
+                  <span class="step-number">3</span>
+                  <span class="step-label" data-i18n="account">Account</span>
+                </div>
+                <div class="progress-connector"></div>
+                <div class="progress-step" data-step="4">
+                  <span class="step-number">4</span>
+                  <span class="step-label" data-i18n="security">Security</span>
+                </div>
+              </div>
             </div>
-            <h1 data-i18n="join_itetero">Join ITETERO</h1>
-            <p data-i18n="create_account">Create your family account</p>
+          </aside>
+          <div class="auth-form-container">
+            <div class="auth-card">
+              <div class="auth-header">
+                <h2 id="register-step-title" data-i18n="personal_info">Personal Information</h2>
+                <p id="register-step-desc" data-i18n="personal_info_desc">Tell us about yourself</p>
+              </div>
+              <form id="register-form" class="auth-form" novalidate>
+                <!-- Step 1: Personal Information -->
+                <div class="register-step active" data-step="1">
+                  <div class="form-group">
+                    <label for="reg-fullname" data-i18n="full_name">Full Names <span class="required">*</span></label>
+                    <input type="text" id="reg-fullname" name="fullName" required autocomplete="name" placeholder="Your full names" class="form-input">
+                  </div>
+                  <div class="form-group">
+                    <label for="reg-family-name" data-i18n="family_name">Family Names <span class="required">*</span></label>
+                    <input type="text" id="reg-family-name" name="familyName" required autocomplete="family-name" placeholder="Your family names" class="form-input">
+                  </div>
+                  <div class="form-group">
+                    <label for="reg-school" data-i18n="school_university">School / University <span class="required">*</span></label>
+                    <input type="text" id="reg-school" name="school" required placeholder="e.g. University of Rwanda" class="form-input">
+                    <small class="form-hint" data-i18n="school_hint">The school or university where you study</small>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="reg-gender" data-i18n="gender">Gender <span class="required">*</span></label>
+                      <div class="select-wrapper">
+                        <select id="reg-gender" name="gender" required class="form-input">
+                          <option value="" data-i18n="select_gender">Select</option>
+                          <option value="male" data-i18n="male">Male</option>
+                          <option value="female" data-i18n="female">Female</option>
+                          <option value="other" data-i18n="other">Other</option>
+                          <option value="prefer_not" data-i18n="prefer_not">Prefer not to say</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label data-i18n="profile_picture">Profile Picture</label>
+                      <div class="profile-upload">
+                        <input type="file" id="reg-profile" name="profilePicture" accept="image/*" hidden>
+                        <button type="button" class="btn btn-outline" id="profile-upload-btn" data-i18n="choose_photo">Choose Photo</button>
+                        <span class="file-name" data-i18n="no_file_chosen">No file chosen</span>
+                      </div>
+                      <div class="profile-preview hidden">
+                        <img id="profile-preview-img" alt="Profile preview">
+                        <button type="button" class="remove-photo" aria-label="Remove photo">×</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Step 2: Family Information -->
+                <div class="register-step" data-step="2">
+                  <div class="form-group">
+                    <label data-i18n="your_role">Your Role <span class="required">*</span></label>
+                    <div class="role-options" id="reg-role-options">
+                      <label class="role-option">
+                        <input type="radio" name="familyRole" value="grandparent" required>
+                        <div class="role-card">
+                          <span class="role-icon">👴</span>
+                          <span class="role-name">Grandparent</span>
+                          <span class="role-summary">Guides the family and the committee</span>
+                          <span class="role-tag">Committee</span>
+                        </div>
+                      </label>
+                      <label class="role-option">
+                        <input type="radio" name="familyRole" value="subfamily_parent">
+                        <div class="role-card">
+                          <span class="role-icon">🏡</span>
+                          <span class="role-name">Subfamily Parent</span>
+                          <span class="role-summary">Leads a subfamily</span>
+                          <span class="role-tag">Committee</span>
+                        </div>
+                      </label>
+                      <label class="role-option">
+                        <input type="radio" name="familyRole" value="treasurer">
+                        <div class="role-card">
+                          <span class="role-icon">🧾</span>
+                          <span class="role-name">Countable / Treasurer</span>
+                          <span class="role-summary">Contributions and family finances</span>
+                          <span class="role-tag">Committee</span>
+                        </div>
+                      </label>
+                      <label class="role-option">
+                        <input type="radio" name="familyRole" value="children">
+                        <div class="role-card">
+                          <span class="role-icon">🧒</span>
+                          <span class="role-name">Children</span>
+                          <span class="role-summary">Young family members</span>
+                          <span class="role-tag role-tag-muted">Member</span>
+                        </div>
+                      </label>
+                      <label class="role-option">
+                        <input type="radio" name="familyRole" value="recruiter">
+                        <div class="role-card">
+                          <span class="role-icon">🤝</span>
+                          <span class="role-name">Recruiter</span>
+                          <span class="role-summary">Recruits and welcomes members</span>
+                          <span class="role-tag">Committee</span>
+                        </div>
+                      </label>
+                      <label class="role-option">
+                        <input type="radio" name="familyRole" value="disciplinary">
+                        <div class="role-card">
+                          <span class="role-icon">⚖️</span>
+                          <span class="role-name">Disciplinary</span>
+                          <span class="role-summary">Cases, fairness and reports</span>
+                          <span class="role-tag">Committee</span>
+                        </div>
+                      </label>
+                      <label class="role-option">
+                        <input type="radio" name="familyRole" value="dos">
+                        <div class="role-card">
+                          <span class="role-icon">📚</span>
+                          <span class="role-name">DoS</span>
+                          <span class="role-summary">Director of Studies and academic support</span>
+                          <span class="role-tag">Committee</span>
+                        </div>
+                      </label>
+                      <label class="role-option">
+                        <input type="radio" name="familyRole" value="morale">
+                        <div class="role-card">
+                          <span class="role-icon">🎉</span>
+                          <span class="role-name">OS Morale</span>
+                          <span class="role-summary">Entertainment, culture and morale</span>
+                          <span class="role-tag">Committee</span>
+                        </div>
+                      </label>
+                      <label class="role-option">
+                        <input type="radio" name="familyRole" value="secretary">
+                        <div class="role-card">
+                          <span class="role-icon">📝</span>
+                          <span class="role-name">Secretary</span>
+                          <span class="role-summary">Minutes, attendance and records</span>
+                          <span class="role-tag">Committee</span>
+                        </div>
+                      </label>
+                    </div>
+                    <small class="form-hint">Choose the role you serve in ITETERO. Committee roles are reviewed by an administrator before they become active.</small>
+                  </div>
+                  <div class="form-group">
+                    <label data-i18n="subfamily">Subfamily <span class="required" id="subfamily-required">*</span></label>
+                    <div class="subfamily-options" id="reg-subfamily-options">
+                      <label class="subfamily-option">
+                        <input type="radio" name="subfamily" value="intwari">
+                        <div class="subfamily-card intwari">
+                          <div class="subfamily-icon">⚔️</div>
+                          <span class="subfamily-name" data-i18n="intwari">INTWARI</span>
+                          <span class="subfamily-desc" data-i18n="intwari_desc">The Brave Ones</span>
+                        </div>
+                      </label>
+                      <label class="subfamily-option">
+                        <input type="radio" name="subfamily" value="ingenzi">
+                        <div class="subfamily-card ingenzi">
+                          <div class="subfamily-icon">💎</div>
+                          <span class="subfamily-name" data-i18n="ingenzi">INGENZI</span>
+                          <span class="subfamily-desc" data-i18n="ingenzi_desc">The Excellent Ones</span>
+                        </div>
+                      </label>
+                      <label class="subfamily-option">
+                        <input type="radio" name="subfamily" value="isange">
+                        <div class="subfamily-card isange">
+                          <div class="subfamily-icon">🕊️</div>
+                          <span class="subfamily-name" data-i18n="isange">ISANGE</span>
+                          <span class="subfamily-desc" data-i18n="isange_desc">The Peaceful Ones</span>
+                        </div>
+                      </label>
+                      <label class="subfamily-option subfamily-option-none hidden" id="reg-subfamily-none-option">
+                        <input type="radio" name="subfamily" value="none">
+                        <div class="subfamily-card none">
+                          <div class="subfamily-icon">🌐</div>
+                          <span class="subfamily-name">NO SUBFAMILY</span>
+                          <span class="subfamily-desc">Grandparents only</span>
+                        </div>
+                      </label>
+                    </div>
+                    <small class="form-hint" id="reg-subfamily-hint">Grandparents may join a subfamily or choose no subfamily.</small>
+                  </div>
+                </div>
+
+                <!-- Step 3: Account -->
+                <div class="register-step" data-step="3">
+                  <div class="form-group">
+                    <label for="reg-username" data-i18n="username">Username <span class="required">*</span></label>
+                    <input type="text" id="reg-username" name="username" required autocomplete="username" placeholder="e.g. aline.m" minlength="3" maxlength="20" pattern="[a-z0-9._-]+" class="form-input">
+                    <small class="form-hint" data-i18n="username_hint">3–20 characters: lowercase letters, numbers, dots, dashes or underscores</small>
+                  </div>
+                  <div class="form-group">
+                    <label for="reg-email" data-i18n="email">Email <span class="required">*</span></label>
+                    <input type="email" id="reg-email" name="email" required autocomplete="email" placeholder="your@email.com" class="form-input">
+                  </div>
+                  <div class="form-group">
+                    <label for="reg-phone" data-i18n="phone_optional">Phone (optional)</label>
+                    <input type="tel" id="reg-phone" name="phone" autocomplete="tel" placeholder="+250 788 123 456" class="form-input">
+                  </div>
+                  <div class="form-group">
+                    <label for="reg-password" data-i18n="password">Password <span class="required">*</span></label>
+                    <div class="password-input-wrapper">
+                      <input type="password" id="reg-password" name="password" required autocomplete="new-password" placeholder="At least 8 characters" minlength="8" class="form-input">
+                      <button type="button" class="toggle-password" aria-label="Toggle password visibility">
+                        <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                        <svg class="eye-closed hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                      </button>
+                    </div>
+                    <div class="password-strength">
+                      <div class="strength-bar"><div class="strength-fill"></div></div>
+                      <span class="strength-text" data-i18n="password_strength">Password strength</span>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label for="reg-confirm-password" data-i18n="confirm_password">Confirm Password <span class="required">*</span></label>
+                    <input type="password" id="reg-confirm-password" name="confirmPassword" required autocomplete="new-password" placeholder="Confirm your password" class="form-input">
+                  </div>
+                </div>
+
+                <!-- Step 4: Security -->
+                <div class="register-step" data-step="4">
+                  <div class="form-group">
+                    <label for="reg-invite-code" data-i18n="invite_code">Invitation Code <span class="required">*</span></label>
+                    <input type="text" id="reg-invite-code" name="inviteCode" required autocomplete="off" placeholder="Enter invitation code" maxlength="24" class="form-input">
+                    <small class="form-hint" data-i18n="invite_code_hint">Get your invitation code from a super admin</small>
+                  </div>
+                  <div class="form-group terms">
+                    <label class="checkbox-wrapper">
+                      <input type="checkbox" id="terms" name="terms" required>
+                      <span class="checkmark"></span>
+                      <span>I agree to the <a href="#" id="terms-link" data-i18n="terms_conditions">Terms & Conditions</a> and <a href="#" id="privacy-link" data-i18n="privacy_policy">Privacy Policy</a></span>
+                    </label>
+                  </div>
+                  <p class="registration-note" data-i18n="registration_note">You can sign in and join your family chats immediately after registering.</p>
+                </div>
+
+                <!-- Navigation Buttons -->
+                <div class="register-navigation">
+                  <button type="button" class="btn btn-secondary btn-full" id="register-prev" data-i18n="back" style="display: none;">Back</button>
+                  <button type="button" class="btn btn-accent btn-full btn-lg" id="register-next" data-i18n="next">Next</button>
+                  <button type="submit" class="btn btn-accent btn-full btn-lg" id="register-submit" data-i18n="submit_registration" style="display: none;">Submit Registration</button>
+                </div>
+              </form>
+              <div class="auth-footer">
+                <p data-i18n="have_account">Already have an account?</p>
+                <button type="button" id="switch-to-login" class="btn btn-link" data-i18n="sign_in">Sign In</button>
+              </div>
+            </div>
           </div>
-          <form id="register-form" class="auth-form">
-            <div class="form-section">
-              <h3 data-i18n="invitation_code">Invitation Code</h3>
-              <div class="form-group">
-                <label for="reg-invite-code" data-i18n="invite_code">Invitation Code *</label>
-                <input type="text" id="reg-invite-code" name="inviteCode" required autocomplete="off" placeholder="Enter invitation code" maxlength="20">
-                <small class="form-hint" data-i18n="invite_code_hint">Contact a family member for the invitation code</small>
-              </div>
-            </div>
-
-            <div class="form-section">
-              <h3 data-i18n="personal_info">Personal Information</h3>
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="reg-fullname" data-i18n="full_name">Full Name *</label>
-                  <input type="text" id="reg-fullname" name="fullName" required autocomplete="name" placeholder="Your real name">
-                </div>
-              </div>
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="reg-email" data-i18n="email">Email *</label>
-                  <input type="email" id="reg-email" name="email" required autocomplete="email" placeholder="your@email.com">
-                </div>
-                <div class="form-group">
-                  <label for="reg-phone" data-i18n="phone">Phone *</label>
-                  <input type="tel" id="reg-phone" name="phone" required autocomplete="tel" placeholder="+250 xxx xxx xxx">
-                </div>
-              </div>
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="reg-gender" data-i18n="gender">Gender</label>
-                  <select id="reg-gender" name="gender">
-                    <option value="" data-i18n="select_gender">Select</option>
-                    <option value="male" data-i18n="male">Male</option>
-                    <option value="female" data-i18n="female">Female</option>
-                    <option value="other" data-i18n="other">Other</option>
-                    <option value="prefer_not" data-i18n="prefer_not">Prefer not to say</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="reg-dob" data-i18n="date_of_birth">Date of Birth</label>
-                  <input type="date" id="reg-dob" name="dateOfBirth" max="2010-12-31">
-                </div>
-              </div>
-              <div class="form-group">
-                <label for="reg-profile" data-i18n="profile_picture">Profile Picture</label>
-                <div class="profile-upload">
-                  <input type="file" id="reg-profile" name="profilePicture" accept="image/*" hidden>
-                  <button type="button" class="btn btn-outline" id="profile-upload-btn" data-i18n="choose_photo">Choose Photo</button>
-                  <span class="file-name" data-i18n="no_file_chosen">No file chosen</span>
-                </div>
-                <div class="profile-preview hidden">
-                  <img id="profile-preview-img" alt="Profile preview">
-                  <button type="button" class="remove-photo" aria-label="Remove photo">×</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="form-section">
-              <h3 data-i18n="family_info">Family Information</h3>
-              <div class="form-group">
-                <label data-i18n="subfamily">Subfamily *</label>
-                <div class="subfamily-options">
-                  <label class="subfamily-option">
-                    <input type="radio" name="subfamily" value="intwari" required>
-                    <div class="subfamily-card intwari">
-                      <div class="subfamily-icon">⚔️</div>
-                      <span class="subfamily-name" data-i18n="intwari">INTWARI</span>
-                      <span class="subfamily-desc" data-i18n="intwari_desc">The Brave Ones</span>
-                    </div>
-                  </label>
-                  <label class="subfamily-option">
-                    <input type="radio" name="subfamily" value="ingenzi">
-                    <div class="subfamily-card ingenzi">
-                      <div class="subfamily-icon">💎</div>
-                      <span class="subfamily-name" data-i18n="ingenzi">INGENZI</span>
-                      <span class="subfamily-desc" data-i18n="ingenzi_desc">The Excellent Ones</span>
-                    </div>
-                  </label>
-                  <label class="subfamily-option">
-                    <input type="radio" name="subfamily" value="isange">
-                    <div class="subfamily-card isange">
-                      <div class="subfamily-icon">🕊️</div>
-                      <span class="subfamily-name" data-i18n="isange">ISANGE</span>
-                      <span class="subfamily-desc" data-i18n="isange_desc">The Peaceful Ones</span>
-                    </div>
-                  </label>
-                </div>
-              </div>
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="reg-family-name" data-i18n="family_name">Family/Household Name *</label>
-                  <input type="text" id="reg-family-name" name="familyName" required autocomplete="family-name" placeholder="Your family name">
-                </div>
-                <div class="form-group">
-                  <label for="reg-role-family" data-i18n="role_in_family">Role in Family *</label>
-                  <select id="reg-role-family" name="roleInFamily" required>
-                    <option value="" data-i18n="select_role">Select role</option>
-                    <option value="parent" data-i18n="parent">Parent</option>
-                    <option value="child" data-i18n="child">Child</option>
-                    <option value="sibling" data-i18n="sibling">Sibling</option>
-                    <option value="spouse" data-i18n="spouse">Spouse</option>
-                    <option value="other" data-i18n="other_role">Other</option>
-                  </select>
-                </div>
-              </div>
-              <div class="form-group">
-                <label for="reg-position" data-i18n="position_in_itetero">Position in ITETERO (if any)</label>
-                <input type="text" id="reg-position" name="positionInItetero" placeholder="e.g., Committee Member, Subfamily Leader">
-              </div>
-            </div>
-
-            <div class="form-section">
-              <h3 data-i18n="account_info">Account Information</h3>
-              <div class="form-group">
-                <label for="reg-password" data-i18n="password">Password *</label>
-                <div class="password-input-wrapper">
-                  <input type="password" id="reg-password" name="password" required autocomplete="new-password" placeholder="At least 8 characters" minlength="8">
-                  <button type="button" class="toggle-password" aria-label="Toggle password visibility">
-                    <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                      <circle cx="12" cy="12" r="3"></circle>
-                    </svg>
-                    <svg class="eye-closed hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                      <line x1="1" y1="1" x2="23" y2="23"></line>
-                    </svg>
-                  </button>
-                </div>
-                <div class="password-strength">
-                  <div class="strength-bar"><div class="strength-fill"></div></div>
-                  <span class="strength-text" data-i18n="password_strength">Password strength</span>
-                </div>
-              </div>
-              <div class="form-group">
-                <label for="reg-confirm-password" data-i18n="confirm_password">Confirm Password *</label>
-                <input type="password" id="reg-confirm-password" name="confirmPassword" required autocomplete="new-password" placeholder="Confirm your password">
-              </div>
-            </div>
-
-            <div class="form-group terms">
-              <label class="checkbox-wrapper">
-                <input type="checkbox" id="terms" name="terms" required>
-                <span class="checkmark"></span>
-                <span>I agree to the <a href="#" id="terms-link" data-i18n="terms_conditions">Terms & Conditions</a> and <a href="#" id="privacy-link" data-i18n="privacy_policy">Privacy Policy</a></span>
-              </label>
-            </div>
-
-            <button type="submit" class="btn btn-primary btn-full" data-i18n="submit_registration">Submit Registration</button>
-          </form>
-          <div class="auth-footer">
-            <p data-i18n="have_account">Already have an account?</p>
-            <button type="button" id="switch-to-login" class="btn btn-link" data-i18n="sign_in">Sign In</button>
-          </div>
-          <p class="registration-note" data-i18n="registration_note">Your registration will be reviewed by an administrator. You'll be notified once approved.</p>
         </div>
       </div>
 
       <!-- Forgot Password Page -->
       <div id="forgot-page" class="auth-page">
-        <div class="auth-card">
-          <div class="auth-header">
-            <div class="logo-small">
-              <svg viewBox="0 0 60 60" class="logo-icon">
-                <circle cx="30" cy="30" r="28" fill="var(--primary-color)" />
-                <path d="M30 12 C40 12 48 20 48 30 C48 40 40 48 30 48 C20 48 12 40 12 30 C12 20 20 12 30 12 Z" fill="white" />
-                <path d="M20 30 L27 37 L40 24" stroke="var(--primary-color)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
+        <div class="auth-layout">
+          <aside class="auth-branding auth-branding-photo">
+            <div class="auth-branding-content">
+              <div class="auth-brand">
+                <svg viewBox="0 0 64 64" class="auth-brand-icon" aria-hidden="true">
+                  <circle cx="20" cy="25" r="5" fill="currentColor"/>
+                  <circle cx="44" cy="25" r="5" fill="currentColor"/>
+                  <circle cx="32" cy="17" r="5" fill="currentColor"/>
+                  <path d="M8 44c0-7.2 5.8-13 13-13 3.6 0 6.9 1.5 9.2 3.9A8.7 8.7 0 0 1 37 31c3.3 0 6.3 1.9 7.7 4.7A13 13 0 0 1 56 44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+                <div class="auth-brand-text">
+                  <span class="auth-brand-name">ITETERO</span>
+                  <span class="auth-brand-sub" data-i18n="aerg_family_connection">AERG Family Connection</span>
+                </div>
+              </div>
+              <div class="auth-brand-body">
+                <h1 data-i18n="reset_password">Reset Password</h1>
+                <p data-i18n="reset_instructions">Enter your email or phone to receive a reset link</p>
+              </div>
             </div>
-            <h1 data-i18n="reset_password">Reset Password</h1>
-            <p data-i18n="reset_instructions">Enter your email or phone to receive a reset link</p>
-          </div>
-          <form id="forgot-form" class="auth-form">
-            <div class="form-group">
-              <label for="forgot-identifier" data-i18n="email_or_phone">Email or Phone</label>
-              <input type="text" id="forgot-identifier" name="identifier" required autocomplete="username" placeholder="Enter email or phone">
+          </aside>
+          <div class="auth-form-container">
+            <div class="auth-card">
+              <div class="auth-header">
+                <h2 data-i18n="reset_password">Reset Password</h2>
+                <p data-i18n="enter_email_phone">We'll send you a link to reset your password</p>
+              </div>
+              <form id="forgot-form" class="auth-form">
+                <div class="form-group">
+                  <label for="forgot-identifier" data-i18n="email_or_phone">Email or Phone</label>
+                  <input type="text" id="forgot-identifier" name="identifier" required autocomplete="username" placeholder="Enter email or phone" class="form-input">
+                </div>
+                <button type="submit" class="btn btn-accent btn-full btn-lg" data-i18n="send_reset_link">Send Reset Link</button>
+              </form>
+              <div class="auth-divider">
+                <span data-i18n="or">or</span>
+              </div>
+              <div class="auth-alternatives">
+                <button type="button" class="btn btn-outline btn-full" id="back-to-login" data-i18n="sign_in">Back to Sign In</button>
+              </div>
             </div>
-            <button type="submit" class="btn btn-primary btn-full" data-i18n="send_reset_link">Send Reset Link</button>
-          </form>
-          <div class="auth-footer">
-            <p data-i18n="remember_password">Remember your password?</p>
-            <button type="button" id="back-to-login" class="btn btn-link" data-i18n="sign_in">Sign In</button>
           </div>
         </div>
       </div>
 
       <!-- Pending Approval Page -->
       <div id="pending-page" class="auth-page">
-        <div class="auth-card pending-card">
-          <div class="pending-icon">⏳</div>
-          <h1 data-i18n="registration_pending">Registration Pending</h1>
-          <p data-i18n="pending_message">Your registration has been submitted and is awaiting administrator approval.</p>
-          <p data-i18n="pending_notification">You will receive a notification once your account is approved.</p>
-          <button type="button" id="pending-logout" class="btn btn-outline" data-i18n="sign_out">Sign Out</button>
+        <div class="auth-layout centered">
+          <div class="auth-form-container">
+            <div class="auth-card pending-card">
+              <div class="pending-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="2" width="48" height="48"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              </div>
+              <h1 data-i18n="registration_pending">Registration Pending</h1>
+              <p data-i18n="pending_message">Your registration has been submitted and is awaiting administrator approval.</p>
+              <p data-i18n="pending_notification">You will receive a notification once your account is approved.</p>
+              <button type="button" id="pending-logout" class="btn btn-outline btn-full" data-i18n="sign_out">Sign Out</button>
+            </div>
+          </div>
         </div>
       </div>
+
+      <!-- Auth utility bar -->
+      <div class="auth-topbar">
+        <a href="/admin" class="auth-util" id="auth-admin-link" aria-label="Admin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><circle cx="12" cy="11" r="2"></circle><path d="M12 13v3"></path></svg>
+          <span data-i18n="admin">Admin</span>
+        </a>
+        <button type="button" class="auth-util" id="auth-language-toggle" aria-label="Change language">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="12" r="9"></circle><line x1="3" y1="12" x2="21" y2="12"></line><path d="M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18z"></path></svg>
+          <span class="lang-text">EN</span>
+        </button>
+      </div>
+
+      <!-- Auth footer -->
+      <footer class="auth-site-footer">
+        <span class="auth-foot-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          <span data-i18n="secure">Secure</span>
+        </span>
+        <span class="auth-foot-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><rect x="4" y="10" width="16" height="11" rx="2.5"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
+          <span data-i18n="private">Private</span>
+        </span>
+        <span class="auth-foot-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+          <span data-i18n="fast">Fast</span>
+        </span>
+        <span class="auth-foot-divider"></span>
+        <span class="auth-foot-copy" data-i18n="auth_copyright">ITETERO &copy; 2026 &middot; All rights reserved</span>
+        <span class="auth-foot-divider"></span>
+        <span class="auth-foot-strong">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"></path></svg>
+          <span data-i18n="together_stronger">Together, Stronger</span>
+        </span>
+      </footer>
     </div>
 
     <!-- Main App Container (hidden until authenticated) -->
@@ -365,7 +536,7 @@
       <!-- Top Navigation Bar (Desktop) -->
       <header id="top-navbar" class="top-navbar">
         <div class="nav-brand">
-          <a href="#" class="brand-link" data-page="home">
+          <a href="#" class="brand-link" data-page="dashboard">
             <svg class="logo-icon" viewBox="0 0 60 60">
               <circle cx="30" cy="30" r="28" fill="var(--primary-color)" />
               <path d="M30 12 C40 12 48 20 48 30 C48 40 40 48 30 48 C20 48 12 40 12 30 C12 20 20 12 30 12 Z" fill="white" />
@@ -375,15 +546,43 @@
           </a>
         </div>
         <nav class="nav-menu" role="navigation" aria-label="Main navigation">
-          <a href="#" class="nav-link" data-page="home" data-i18n="home">Home</a>
-          <a href="#" class="nav-link" data-page="dashboard" data-i18n="dashboard">Dashboard</a>
-          <a href="#" class="nav-link" data-page="family-info" data-i18n="family_info">Family Info</a>
-          <a href="#" class="nav-link" data-page="chats" data-i18n="chats">Chats</a>
-          <a href="#" class="nav-link" data-page="gallery" data-i18n="gallery">Gallery</a>
-          <a href="#" class="nav-link" data-page="events" data-i18n="events">Events</a>
-          <a href="#" class="nav-link" data-page="announcements" data-i18n="announcements">Announcements</a>
-          <a href="#" class="nav-link" data-page="about" data-i18n="about">About</a>
-          <a href="#" class="nav-link admin-only" data-page="admin" data-i18n="admin">Admin</a>
+          <a href="#" class="nav-link" data-page="dashboard">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect></svg>
+            <span data-i18n="dashboard">Dashboard</span>
+          </a>
+          <a href="#" class="nav-link" data-page="announcements">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"></path><path d="M18 14h-8"></path><path d="M15 18h-5"></path><path d="M10 6h8v4h-8V6Z"></path></svg>
+            <span data-i18n="news">News</span>
+          </a>
+          <a href="#" class="nav-link" data-page="directory">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span data-i18n="directory">Directory</span>
+          </a>
+          <a href="#" class="nav-link" data-page="chats">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            <span data-i18n="chats">Chats</span>
+            <span class="nav-unread-badge hidden" id="desktop-chat-badge"></span>
+          </a>
+          <a href="#" class="nav-link" data-page="gallery">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            <span data-i18n="gallery">Gallery</span>
+          </a>
+          <a href="#" class="nav-link" data-page="events">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <span data-i18n="events">Events</span>
+          </a>
+          <a href="#" class="nav-link" data-page="about">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+            <span data-i18n="about">About</span>
+          </a>
+          <a href="#" class="nav-link committee-only" data-page="committee">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span>Committee</span>
+          </a>
+          <a href="#" class="nav-link admin-only" data-page="admin">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="M9 12l2 2 4-4"></path></svg>
+            <span data-i18n="admin">Admin</span>
+          </a>
         </nav>
         <div class="nav-actions">
           <button class="icon-btn" id="theme-toggle" aria-label="Toggle theme" title="Toggle theme">
@@ -436,12 +635,46 @@
                 </svg>
                 <span data-i18n="profile">Profile</span>
               </a>
+              <a href="#" class="dropdown-item committee-only" data-page="committee" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="9" cy="7" r="4"></circle>
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+                <span>Committee</span>
+              </a>
               <a href="#" class="dropdown-item" data-page="settings" role="menuitem">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <circle cx="12" cy="12" r="3"></circle>
                   <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
                 </svg>
                 <span data-i18n="settings">Settings</span>
+              </a>
+              <hr class="dropdown-divider admin-only">
+              <a href="#" class="dropdown-item admin-only" data-page="admin" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  <path d="M9 12l2 2 4-4"></path>
+                </svg>
+                <span data-i18n="manage_app">Manage App</span>
+              </a>
+              <button type="button" class="dropdown-item" data-install-app role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span data-install-label>Install ITETERO app</span>
+              </button>
+              <a href="/install.html" class="dropdown-item" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="6" y="2" width="12" height="20" rx="2.5"></rect>
+                  <line x1="11" y1="18" x2="13" y2="18"></line>
+                  <polyline points="9 10 12 7 15 10"></polyline>
+                  <line x1="12" y1="7" x2="12" y2="14"></line>
+                </svg>
+                <span>Download app</span>
               </a>
               <hr class="dropdown-divider">
               <button class="dropdown-item danger" id="logout-btn" role="menuitem">
@@ -459,14 +692,7 @@
 
       <!-- Mobile Bottom Navigation -->
       <nav id="bottom-nav" class="bottom-nav" role="navigation" aria-label="Mobile navigation">
-        <a href="#" class="bottom-nav-item" data-page="home" data-i18n="home">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-            <polyline points="9 22 9 12 15 12 15 22"></polyline>
-          </svg>
-          <span data-i18n="home">Home</span>
-        </a>
-        <a href="#" class="bottom-nav-item" data-page="dashboard" data-i18n="dashboard">
+        <a href="#" class="bottom-nav-item" data-page="dashboard">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="3" width="7" height="7"></rect>
             <rect x="14" y="3" width="7" height="7"></rect>
@@ -475,23 +701,23 @@
           </svg>
           <span data-i18n="dashboard">Dashboard</span>
         </a>
-        <a href="#" class="bottom-nav-item" data-page="family-info" data-i18n="family_info">
+        <a href="#" class="bottom-nav-item" data-page="announcements">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-            <circle cx="9" cy="7" r="4"></circle>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"></path>
+            <path d="M18 14h-8"></path>
+            <path d="M15 18h-5"></path>
+            <path d="M10 6h8v4h-8V6Z"></path>
           </svg>
-          <span data-i18n="family_info">Family</span>
+          <span data-i18n="news">News</span>
         </a>
-        <a href="#" class="bottom-nav-item" data-page="chats" data-i18n="chats">
+        <a href="#" class="bottom-nav-item" data-page="chats">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
           </svg>
           <span data-i18n="chats">Chats</span>
           <span class="bottom-nav-badge hidden" id="bottom-chat-badge"></span>
         </a>
-        <a href="#" class="bottom-nav-item" data-page="gallery" data-i18n="gallery">
+        <a href="#" class="bottom-nav-item" data-page="gallery">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
             <circle cx="8.5" cy="8.5" r="1.5"></circle>
@@ -499,89 +725,16 @@
           </svg>
           <span data-i18n="gallery">Gallery</span>
         </a>
-        <a href="#" class="bottom-nav-item more-nav" data-page="more" data-i18n="more">
+        <a href="#" class="bottom-nav-item" data-page="directory">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="1"></circle>
-            <circle cx="19" cy="12" r="1"></circle>
-            <circle cx="5" cy="12" r="1"></circle>
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
           </svg>
-          <span data-i18n="more">More</span>
+          <span data-i18n="directory">Directory</span>
         </a>
       </nav>
-
-      <!-- More Menu (Mobile) -->
-      <div id="more-menu" class="more-menu hidden" role="dialog" aria-label="More options">
-        <div class="more-menu-backdrop"></div>
-        <div class="more-menu-panel">
-          <div class="more-menu-header">
-            <h3 data-i18n="more">More</h3>
-            <button class="icon-btn" id="close-more-menu" aria-label="Close menu">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <line x1="18" y1="6" x2="6" y2="18"></line>
-                <line x1="6" y1="6" x2="18" y2="18"></line>
-              </svg>
-            </button>
-          </div>
-          <nav class="more-menu-nav">
-            <a href="#" class="more-menu-item" data-page="events" data-i18n="events">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                <line x1="16" y1="2" x2="16" y2="6"></line>
-                <line x1="8" y1="2" x2="8" y2="6"></line>
-                <line x1="3" y1="10" x2="21" y2="10"></line>
-              </svg>
-              <span data-i18n="events">Events</span>
-            </a>
-            <a href="#" class="more-menu-item" data-page="family-info" data-i18n="family_info">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                <circle cx="9" cy="7" r="4"></circle>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-              </svg>
-              <span data-i18n="family_info">Family Information</span>
-            </a>
-            <a href="#" class="more-menu-item" data-page="announcements" data-i18n="announcements">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>
-                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>
-              </svg>
-              <span data-i18n="announcements">Announcements</span>
-            </a>
-            <a href="#" class="more-menu-item" data-page="about" data-i18n="about">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="12" y1="16" x2="12" y2="12"></line>
-                <line x1="12" y1="8" x2="12.01" y2="8"></line>
-              </svg>
-              <span data-i18n="about">About ITETERO</span>
-            </a>
-            <a href="#" class="more-menu-item admin-only" data-page="admin" data-i18n="admin">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-              </svg>
-              <span data-i18n="admin">Administration</span>
-            </a>
-            <a href="#" class="more-menu-item" data-page="settings" data-i18n="settings">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-              </svg>
-              <span data-i18n="settings">Settings</span>
-            </a>
-            <hr class="more-menu-divider">
-            <button class="more-menu-item danger" id="more-logout-btn" data-i18n="sign_out">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                <polyline points="16 17 21 12 16 7"></polyline>
-                <line x1="21" y1="12" x2="9" y2="12"></line>
-              </svg>
-              <span data-i18n="sign_out">Sign Out</span>
-            </button>
-          </nav>
-        </div>
-      </div>
 
       <!-- Page Content Container -->
       <main id="page-content" class="page-content" role="main">
@@ -605,6 +758,6 @@
 </div>
 
 <!-- App Scripts -->
-<script type="module" src="/js/app.js"></script>
+<script type="module" src="/js/app.js?v=46"></script>
 </body>
 </html>

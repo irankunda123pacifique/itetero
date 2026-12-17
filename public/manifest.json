@@ -1,90 +1,61 @@
 {
-  "name": "ITETERO - AERG Family Connection",
+  "id": "/",
+  "name": "ITETERO FAMILY",
   "short_name": "ITETERO",
-  "description": "Digital communication and family management platform for AERG association connecting INTWARI, INGENZI, and ISANGE families",
+  "description": "Digital communication and family management platform for the AERG association, connecting INTWARI, INGENZI and ISANGE families.",
   "start_url": "/",
-  "display": "standalone",
-  "background_color": "#FAFAFA",
-  "theme_color": "#2E7D32",
-  "orientation": "portrait-primary",
   "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#0A0A0A",
+  "theme_color": "#0A0A0A",
+  "orientation": "portrait-primary",
   "lang": "en",
   "dir": "ltr",
   "icons": [
-    {
-      "src": "/icon-72.png",
-      "sizes": "72x72",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icon-96.png",
-      "sizes": "96x96",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icon-128.png",
-      "sizes": "128x128",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icon-144.png",
-      "sizes": "144x144",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icon-152.png",
-      "sizes": "152x152",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icon-384.png",
-      "sizes": "384x384",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    { "src": "/icon-72.png?v=47", "sizes": "72x72", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-96.png?v=47", "sizes": "96x96", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-128.png?v=47", "sizes": "128x128", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-144.png?v=47", "sizes": "144x144", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-152.png?v=47", "sizes": "152x152", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-180.png?v=47", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-192.png?v=47", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-384.png?v=47", "sizes": "384x384", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png?v=47", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-192.png?v=47", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon-maskable-512.png?v=47", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "categories": ["social", "communication", "lifestyle"],
-  "screenshots": [],
+  "prefer_related_applications": false,
+  "related_applications": [],
   "shortcuts": [
     {
       "name": "Chats",
       "short_name": "Chats",
       "description": "Open family chats",
       "url": "/#chats",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "/icon-192.png?v=47", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Events",
-      "short_name": "Events",
-      "description": "View upcoming events",
-      "url": "/#events",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+      "name": "News",
+      "short_name": "News",
+      "description": "Read family announcements",
+      "url": "/#announcements",
+      "icons": [{ "src": "/icon-192.png?v=47", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Gallery",
       "short_name": "Gallery",
       "description": "Browse family photos",
       "url": "/#gallery",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "/icon-192.png?v=47", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Events",
+      "short_name": "Events",
+      "description": "View upcoming events",
+      "url": "/#events",
+      "icons": [{ "src": "/icon-192.png?v=47", "sizes": "192x192", "type": "image/png" }]
     }
-  ],
-  "prefer_related_applications": false,
-  "related_applications": []
+  ]
 }

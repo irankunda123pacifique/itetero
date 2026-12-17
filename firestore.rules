@@ -1,221 +1,785 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Helper functions
+    // ---------------------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------------------
     function isSignedIn() {
       return request.auth != null;
     }
-    
+
     function getUserData(userId) {
       return get(/databases/$(database)/documents/users/$(userId)).data;
     }
-    
+
     function getCurrentUserData() {
       return getUserData(request.auth.uid);
     }
-    
+
+    function isActive() {
+      return isSignedIn() &&
+        getCurrentUserData().status == 'approved' &&
+        getCurrentUserData().get('suspended', false) == false &&
+        getCurrentUserData().get('deactivated', false) == false;
+    }
+
     function isApprovedMember() {
-      return isSignedIn() && getCurrentUserData().status == 'approved';
+      return isActive();
     }
-    
+
     function isAdmin() {
-      return isSignedIn() && getCurrentUserData().role in ['super_admin', 'itetero_admin'];
+      return isActive() && getCurrentUserData().role in ['super_admin', 'itetero_admin'];
     }
-    
+
     function isSuperAdmin() {
-      return isSignedIn() && getCurrentUserData().role == 'super_admin';
+      return isActive() && getCurrentUserData().role == 'super_admin';
     }
-    
-    function isSubfamilyLeader(subfamilyId) {
-      return isSignedIn() && getCurrentUserData().role == 'subfamily_leader' && getCurrentUserData().subfamily == subfamilyId;
-    }
-    
+
     function isCommitteeMember() {
-      return isSignedIn() && getCurrentUserData().role in ['super_admin', 'itetero_admin', 'committee_member'];
-    }
-    
-    function isMemberOfSubfamily(subfamilyId) {
-      return isSignedIn() && getCurrentUserData().subfamily == subfamilyId;
-    }
-    
-    function isConversationParticipant(conversationId) {
-      return isSignedIn() && exists(/databases/$(database)/documents/conversations/$(conversationId)/participants/$(request.auth.uid));
-    }
-    
-    function canManageUser(targetUserId) {
-      return isSuperAdmin() || 
-             (isAdmin() && getUserData(targetUserId).role != 'super_admin') ||
-             (isSubfamilyLeader(getUserData(targetUserId).subfamily) && getUserData(targetUserId).role == 'member');
-    }
-    
-    // Users collection
-    match /users/{userId} {
-      allow read: if isSignedIn() && (userId == request.auth.uid || isAdmin() || isCommitteeMember());
-      allow create: if isSignedIn() && userId == request.auth.uid && 
-        request.resource.data.keys().hasAll(['fullName', 'email', 'phone', 'subfamily', 'familyName', 'roleInFamily', 'status', 'role', 'createdAt']) &&
-        request.resource.data.status == 'pending' &&
-        request.resource.data.role == 'member' &&
-        request.resource.data.subfamily in ['intwari', 'ingenzi', 'isange'];
-      allow update: if isSignedIn() && (
-        userId == request.auth.uid || 
-        canManageUser(userId)
-      ) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
-        isSuperAdmin() ? [] : 
-        isAdmin() ? ['status', 'subfamily', 'role', 'committeeMember', 'suspended', 'deactivated'] :
-        ['fullName', 'phone', 'gender', 'dateOfBirth', 'familyName', 'roleInFamily', 'positionInItetero', 'profilePicture', 'theme', 'language', 'notificationsEnabled', 'privacySettings']
+      return isActive() && (
+        getCurrentUserData().role in ['super_admin', 'itetero_admin'] ||
+        getCurrentUserData().get('committeeMember', false) == true
       );
-      allow delete: if isSuperAdmin();
     }
-    
-    // Subfamilies collection
+
+    function hasPermission(permission) {
+      return isAdmin() || (
+        isActive() &&
+        getCurrentUserData().get('committeeMember', false) == true &&
+        getCurrentUserData().get('permissions', {}).get(permission, false) == true
+      );
+    }
+
+    function currentFamilyRole() {
+      return getCurrentUserData().get('familyRole', '');
+    }
+
+    function isTreasurer() {
+      return isAdmin() || (isCommitteeMember() && currentFamilyRole() == 'treasurer');
+    }
+
+    function isDisciplinary() {
+      return isAdmin() || (isCommitteeMember() && currentFamilyRole() == 'disciplinary');
+    }
+
+    function isSecretary() {
+      return isAdmin() || (isCommitteeMember() && currentFamilyRole() == 'secretary');
+    }
+
+    function canManageUser(targetUserId) {
+      return isSuperAdmin() || (
+        isAdmin() && getUserData(targetUserId).role != 'super_admin'
+      );
+    }
+
+    function inviteData(code) {
+      return get(/databases/$(database)/documents/invitation_codes/$(code)).data;
+    }
+
+    function validInviteCode(code) {
+      return code is string && (
+        code == '11nov2006' ||
+        (
+          exists(/databases/$(database)/documents/invitation_codes/$(code)) &&
+          inviteData(code).get('active', true) == true &&
+          (
+            inviteData(code).get('maxUses', null) == null ||
+            inviteData(code).get('usedCount', 0) < inviteData(code).maxUses
+          ) &&
+          (
+            inviteData(code).get('expiresAt', null) == null ||
+            inviteData(code).expiresAt > request.time
+          )
+        )
+      );
+    }
+
+    function conversationData(conversationId) {
+      return get(/databases/$(database)/documents/conversations/$(conversationId)).data;
+    }
+
+    function isConversationParticipant(conversationId) {
+      return isSignedIn() &&
+        request.auth.uid in conversationData(conversationId).get('participants', []);
+    }
+
+    function canAccessConversation(conversationId) {
+      let conversation = conversationData(conversationId);
+      return isActive() && (
+        (conversation.type == 'whole_family') ||
+        (conversation.type == 'subfamily' && getCurrentUserData().subfamily == conversation.subfamilyId) ||
+        (conversation.type == 'committee' && isCommitteeMember()) ||
+        (conversation.type == 'private' && request.auth.uid in conversation.get('participants', []))
+      );
+    }
+
+    // The username mapping only ever stores ciphertext (see username.js), so
+    // even a public read cannot reveal a member's email address.
+    function validUsernameRecord() {
+      return request.resource.data.username is string &&
+        request.resource.data.username.matches('^[a-z0-9._-]{3,20}$') &&
+        request.resource.data.username == request.resource.data.username.lower() &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.cipher is string &&
+        request.resource.data.cipher.size() > 16 &&
+        request.resource.data.salt is string &&
+        request.resource.data.salt.size() > 8 &&
+        request.resource.data.iv is string &&
+        request.resource.data.iv.size() > 8 &&
+        request.resource.data.iterations is number &&
+        request.resource.data.keys().hasAll([
+          'v', 'salt', 'iv', 'cipher', 'iterations', 'username', 'uid', 'updatedAt'
+        ]);
+    }
+
+    // ---------------------------------------------------------------------
+    // Users
+    // ---------------------------------------------------------------------
+    match /users/{userId} {
+      // A member can read their own profile; administrators can read all.
+      allow read: if isSignedIn() && (userId == request.auth.uid || isAdmin());
+
+      // Self-registration is immediate: the account is approved as a plain
+      // member. Elevated fields cannot be self-assigned.
+      allow create: if isSignedIn() &&
+        userId == request.auth.uid &&
+        request.resource.data.keys().hasAll([
+          'fullName', 'email', 'username', 'phone', 'school', 'subfamily', 'familyName',
+          'roleInFamily', 'familyRole', 'roleStatus', 'committeeStatus', 'isCommitteeMember',
+          'subfamilyId', 'joinedAt', 'approvedBy', 'approvedAt',
+          'invitationCode', 'status', 'role',
+          'committeeMember', 'permissions', 'createdAt', 'updatedAt', 'usernameChangedAt'
+        ]) &&
+        request.resource.data.username is string &&
+        request.resource.data.username.matches('^[a-z0-9._-]{3,20}$') &&
+        request.resource.data.username == request.resource.data.username.lower() &&
+        request.resource.data.usernameChangedAt == request.time &&
+        request.resource.data.status == 'approved' &&
+        request.resource.data.role == 'member' &&
+        request.resource.data.committeeMember == false &&
+        request.resource.data.isCommitteeMember == false &&
+        request.resource.data.familyRole in [
+          'grandparent', 'subfamily_parent', 'treasurer', 'children',
+          'recruiter', 'disciplinary', 'dos', 'morale', 'secretary'
+        ] &&
+        (
+          (
+            request.resource.data.familyRole == 'children' &&
+            request.resource.data.roleStatus == 'approved' &&
+            request.resource.data.committeeStatus == 'not_applicable' &&
+            request.resource.data.approvedBy == request.auth.uid &&
+            request.resource.data.approvedAt == request.time
+          ) ||
+          (
+            request.resource.data.familyRole != 'children' &&
+            request.resource.data.roleStatus == 'pending' &&
+            request.resource.data.committeeStatus == 'pending' &&
+            request.resource.data.approvedBy == null &&
+            request.resource.data.approvedAt == null
+          )
+        ) &&
+        request.resource.data.joinedAt == request.time &&
+        request.resource.data.get('suspended', false) == false &&
+        request.resource.data.get('deactivated', false) == false &&
+        request.resource.data.subfamily in ['intwari', 'ingenzi', 'isange', 'none'] &&
+        (
+          request.resource.data.subfamily != 'none' ||
+          (
+            request.resource.data.familyRole == 'grandparent' &&
+            request.resource.data.subfamilyId == null
+          )
+        ) &&
+        request.resource.data.school is string &&
+        request.resource.data.school.size() >= 2 &&
+        validInviteCode(request.resource.data.invitationCode) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+
+      allow update: if isSignedIn() && (
+        // Members may maintain their own profile fields.
+        (
+          userId == request.auth.uid &&
+          isActive() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'fullName', 'username', 'usernameChangedAt', 'phone', 'bio', 'gender', 'dateOfBirth', 'familyName',
+            'roleInFamily', 'school', 'positionInItetero', 'profilePicture',
+            'theme', 'language', 'notificationsEnabled',
+            'emailNotifications', 'chatNotifications',
+            'eventNotifications', 'announcementNotifications',
+            'privacySettings', 'updatedAt'
+          ]) &&
+          (
+            !('username' in request.resource.data) ||
+            (
+              request.resource.data.username is string &&
+              request.resource.data.username.matches('^[a-z0-9._-]{3,20}$') &&
+              request.resource.data.username == request.resource.data.username.lower()
+            )
+          ) &&
+          (
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['username']) ||
+            (
+              request.resource.data.usernameChangedAt == request.time &&
+              request.time >= resource.data.get('usernameChangedAt', timestamp.date(1970, 1, 1)) + duration.value(14, 'd')
+            )
+          )
+        ) ||
+        // Administrators may manage roles, committee access and account state.
+        (
+          canManageUser(userId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'subfamily', 'subfamilyId', 'role', 'committeeMember',
+            'isCommitteeMember', 'familyRole', 'roleStatus', 'committeeStatus',
+            'committeePosition', 'permissions', 'suspended', 'deactivated',
+            'updatedAt', 'rejectionReason', 'suspensionReason',
+            'deactivationReason', 'school', 'fullName', 'familyName',
+            'roleInFamily', 'approvedBy', 'approvedAt', 'joinedAt'
+          ])
+        ) ||
+        isSuperAdmin()
+      );
+
+      allow delete: if isSuperAdmin() ||
+        (isAdmin() && getUserData(userId).role != 'super_admin');
+    }
+
+    // ---------------------------------------------------------------------
+    // Username -> email mappings
+    // A single-document get is public so the pre-authentication login form can
+    // resolve a username; the document only holds password-encrypted
+    // ciphertext, never a readable email. Writes are restricted to the owner.
+    // ---------------------------------------------------------------------
+    match /usernames/{usernameId} {
+      allow get: if true;
+      allow list: if isSignedIn() && isSuperAdmin();
+
+      allow create: if isSignedIn() &&
+        usernameId == request.resource.data.username &&
+        validUsernameRecord();
+
+      allow update: if isSignedIn() &&
+        usernameId == request.resource.data.username &&
+        resource.data.get('uid', '') == request.auth.uid &&
+        validUsernameRecord();
+
+      allow delete: if isSignedIn() && (
+        isSuperAdmin() || resource.data.get('uid', '') == request.auth.uid
+      );
+    }
+
+    // ---------------------------------------------------------------------
+    // Member directory (safe, member-readable projection of a user profile)
+    // ---------------------------------------------------------------------
+    match /member_directory/{memberId} {
+      // Public and committee-only profiles are readable by approved members.
+      // Private profiles stay visible only to their owner and administrators.
+      function profileVisibilityOf() {
+        return resource.data.get('profileVisibility', 'public');
+      }
+
+      allow get: if isApprovedMember() && (
+        request.auth.uid == memberId ||
+        isAdmin() ||
+        profileVisibilityOf() == 'public' ||
+        (profileVisibilityOf() == 'committee' && isCommitteeMember())
+      );
+
+      // Queries must explicitly constrain visibility and approval so a member
+      // cannot list private or unreviewed profiles.
+      allow list: if isApprovedMember() && (
+        isAdmin() ||
+        (
+          resource.data.get('directoryVisible', false) == true &&
+          resource.data.get('profileVisibility', 'public') == 'public'
+        ) ||
+        (
+          isCommitteeMember() &&
+          resource.data.get('directoryVisible', false) == true &&
+          resource.data.get('profileVisibility', 'public') == 'committee'
+        )
+      );
+
+      allow create: if isSignedIn() && (
+        (memberId == request.auth.uid && isActive()) || isAdmin()
+      ) && (isAdmin() || request.resource.data.keys().hasAny(['fullName'])) &&
+      request.resource.data.keys().hasOnly([
+        'fullName', 'familyName', 'school', 'subfamily', 'subfamilyId', 'roleInFamily',
+        'familyRole', 'roleStatus', 'committeeStatus', 'isCommitteeMember',
+        'committeeMember', 'committeePosition', 'profilePicture',
+        'email', 'phone', 'bio', 'joinedAt', 'profileVisibility',
+        'directoryVisible', 'status', 'searchName', 'searchTokens', 'updatedAt'
+      ]) &&
+      request.resource.data.get('profileVisibility', 'public') in ['public', 'committee', 'private'] &&
+      request.resource.data.get('directoryVisible', false) is bool &&
+      request.resource.data.get('searchTokens', []) is list &&
+      (
+        isAdmin() ||
+        (
+          request.resource.data.get('committeeMember', false) == false &&
+          request.resource.data.get('isCommitteeMember', false) == false
+        )
+      );
+
+      allow update: if isSignedIn() && (
+        (
+          memberId == request.auth.uid &&
+          isActive() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'fullName', 'familyName', 'school', 'profilePicture',
+            'email', 'phone', 'bio', 'joinedAt', 'profileVisibility',
+            'directoryVisible', 'searchName', 'searchTokens', 'updatedAt'
+          ])
+        ) ||
+        (
+          isAdmin() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'fullName', 'familyName', 'school', 'subfamily', 'subfamilyId', 'roleInFamily',
+            'familyRole', 'roleStatus', 'committeeStatus', 'isCommitteeMember',
+            'committeeMember', 'committeePosition', 'profilePicture',
+            'email', 'phone', 'bio', 'joinedAt', 'profileVisibility',
+            'directoryVisible', 'status', 'searchName', 'searchTokens', 'updatedAt'
+          ])
+        )
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------------
+    // Subfamilies / family groups / committees
+    // ---------------------------------------------------------------------
     match /subfamilies/{subfamilyId} {
-      allow read: if isSignedIn();
+      allow read: if isApprovedMember();
       allow write: if isSuperAdmin();
     }
-    
-    // Family groups collection
+
     match /family_groups/{groupId} {
-      allow read: if isSignedIn();
+      allow read: if isApprovedMember();
       allow write: if isSuperAdmin();
     }
-    
-    // Committees collection
+
     match /committees/{committeeId} {
       allow read: if isCommitteeMember();
       allow write: if isSuperAdmin();
     }
-    
-    // Conversations collection
-    match /conversations/{conversationId} {
-      allow read: if isSignedIn() && (
-        resource.data.type == 'whole_family' && isApprovedMember() ||
-        resource.data.type == 'subfamily' && isMemberOfSubfamily(resource.data.subfamilyId) ||
-        resource.data.type == 'private' && isConversationParticipant(conversationId) ||
-        resource.data.type == 'committee' && isCommitteeMember()
-      );
-      allow create: if isSignedIn() && isApprovedMember() && (
-        (request.resource.data.type == 'private' && request.resource.data.participants.hasAll([request.auth.uid]) && request.resource.data.participants.size() == 2) ||
-        (request.resource.data.type == 'subfamily' && isMemberOfSubfamily(request.resource.data.subfamilyId) && isSubfamilyLeader(request.resource.data.subfamilyId)) ||
-        (request.resource.data.type == 'committee' && isCommitteeMember())
-      );
-      allow update: if isSignedIn() && (
-        (resource.data.type == 'whole_family' && isAdmin()) ||
-        (resource.data.type == 'subfamily' && isSubfamilyLeader(resource.data.subfamilyId)) ||
-        (resource.data.type == 'committee' && isCommitteeMember()) ||
-        (resource.data.type == 'private' && isConversationParticipant(conversationId))
-      );
-      allow delete: if isSuperAdmin() || (resource.data.type == 'private' && isConversationParticipant(conversationId));
+
+    // ---------------------------------------------------------------------
+    // Committee workspace
+    // ---------------------------------------------------------------------
+    match /committee_meetings/{meetingId} {
+      allow read: if isCommitteeMember();
+      allow create, update, delete: if isSignedIn() && isSecretary();
     }
-    
+
+    match /committee_discussions/{discussionId} {
+      allow read: if isCommitteeMember();
+      allow create: if isSignedIn() && isCommitteeMember() &&
+        request.resource.data.authorId == request.auth.uid;
+      allow update: if isSignedIn() && request.auth.uid == resource.data.authorId &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['content']);
+      allow delete: if isSignedIn() && (isAdmin() || request.auth.uid == resource.data.authorId);
+    }
+
+    match /committee_proposals/{proposalId} {
+      allow read: if isCommitteeMember();
+      allow create: if isSignedIn() && isCommitteeMember() &&
+        request.resource.data.proposedBy == request.auth.uid &&
+        request.resource.data.status == 'open' &&
+        request.resource.data.votes.size() == 0;
+      allow update: if isSignedIn() && (
+        isAdmin() ||
+        (
+          isCommitteeMember() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /committee_history/{historyId} {
+      allow read: if isCommitteeMember();
+      allow create: if isSignedIn() && isCommitteeMember() &&
+        request.resource.data.actorId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /committee_finance/{recordId} {
+      allow read: if isTreasurer();
+      allow create: if isSignedIn() && isTreasurer() &&
+        request.resource.data.recordedBy == request.auth.uid;
+      allow update, delete: if isSignedIn() && isTreasurer();
+    }
+
+    match /committee_discipline/{caseId} {
+      allow read: if isDisciplinary();
+      allow create: if isSignedIn() && isDisciplinary() &&
+        request.resource.data.handledBy == request.auth.uid;
+      allow update, delete: if isSignedIn() && isDisciplinary();
+    }
+
+    match /family_documents/{documentId} {
+      allow read: if isCommitteeMember();
+      allow write: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------------
+    // Conversations
+    // ---------------------------------------------------------------------
+    match /conversations/{conversationId} {
+      allow read: if isActive() && (
+        (resource.data.type == 'whole_family') ||
+        (resource.data.type == 'subfamily' && getCurrentUserData().subfamily == resource.data.subfamilyId) ||
+        (resource.data.type == 'private' && request.auth.uid in resource.data.get('participants', [])) ||
+        (resource.data.type == 'committee' && isCommitteeMember())
+      );
+
+      // Default chats use deterministic IDs so any active member can
+      // provision them without an administrator action.
+      allow create: if isSignedIn() && isActive() && (
+        (conversationId == 'whole_family' && request.resource.data.type == 'whole_family') ||
+        (
+          conversationId == 'subfamily_' + getCurrentUserData().subfamily &&
+          request.resource.data.type == 'subfamily' &&
+          request.resource.data.subfamilyId == getCurrentUserData().subfamily
+        ) ||
+        (conversationId == 'committee' && request.resource.data.type == 'committee' && isCommitteeMember()) ||
+        (
+          request.resource.data.type == 'private' &&
+          request.resource.data.participants.hasAll([request.auth.uid]) &&
+          request.resource.data.participants.size() == 2
+        )
+      );
+
+      allow update: if isSignedIn() && (
+        (
+          canAccessConversation(conversationId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'lastMessage', 'updatedAt', 'messageDeletedAt'
+          ]) &&
+          (
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['messageDeletedAt']) ||
+            request.resource.data.messageDeletedAt == request.time
+          )
+        ) ||
+        (resource.data.type == 'whole_family' && isAdmin()) ||
+        (resource.data.type == 'subfamily' && isAdmin()) ||
+        (resource.data.type == 'committee' && isCommitteeMember())
+      );
+
+      allow delete: if isSuperAdmin() ||
+        (resource.data.type == 'private' && isConversationParticipant(conversationId));
+    }
+
     // Messages subcollection
     match /conversations/{conversationId}/messages/{messageId} {
-      allow read: if isSignedIn() && (
-        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'whole_family' && isApprovedMember() ||
-        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'subfamily' && isMemberOfSubfamily(get(/databases/$(database)/documents/conversations/$(conversationId)).data.subfamilyId) ||
-        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'private' && isConversationParticipant(conversationId) ||
-        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'committee' && isCommitteeMember()
+      allow read: if canAccessConversation(conversationId);
+
+      allow create: if isSignedIn() && canAccessConversation(conversationId) &&
+        request.resource.data.senderId == request.auth.uid &&
+        request.resource.data.keys().hasAll(['senderId', 'conversationId', 'messageType', 'content', 'createdAt']);
+
+      allow update: if isSignedIn() && canAccessConversation(conversationId) && (
+        // Authors may edit, edit metadata or attach a reply.
+        (
+          request.auth.uid == resource.data.senderId &&
+          resource.data.get('deleted', false) != true &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'content', 'edited', 'editedAt', 'reactions', 'replyTo'
+          ])
+        ) ||
+        // Any participant may add/remove their own reaction.
+        (
+          resource.data.get('deleted', false) != true &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+        ) ||
+        // Moderators may pin/unpin messages in group chats.
+        (
+          resource.data.get('deleted', false) != true &&
+          conversationData(conversationId).type in ['whole_family', 'subfamily', 'committee'] &&
+          hasPermission('canModerateGroupChats') &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pinned'])
+        ) ||
+        // Authors and existing moderators may soft-delete without changing ownership.
+        (
+          resource.data.get('deleted', false) != true &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'deleted', 'deletedAt', 'content', 'mediaUrl', 'fileName', 'fileSize', 'duration'
+          ]) &&
+          request.resource.data.deleted == true &&
+          request.resource.data.deletedAt == request.time &&
+          request.resource.data.content == '' &&
+          !request.resource.data.keys().hasAny(['mediaUrl', 'fileName', 'fileSize', 'duration']) &&
+          (
+            request.auth.uid == resource.data.senderId ||
+            isAdmin() ||
+            (
+              conversationData(conversationId).type in ['whole_family', 'subfamily', 'committee'] &&
+              hasPermission('canDeleteGroupMessages')
+            )
+          )
+        ) ||
+        // Participants may only replace a reply snapshot after its source is deleted.
+        (
+          resource.data.get('replyTo', null) is map &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replyTo']) &&
+          request.resource.data.replyTo is map &&
+          request.resource.data.replyTo.keys().hasAll([
+            'messageId', 'senderId', 'senderName', 'content', 'messageType'
+          ]) &&
+          request.resource.data.replyTo.keys().hasOnly([
+            'messageId', 'senderId', 'senderName', 'content', 'messageType'
+          ]) &&
+          request.resource.data.replyTo.messageId == resource.data.replyTo.messageId &&
+          request.resource.data.replyTo.get('senderId', null) == resource.data.replyTo.get('senderId', null) &&
+          request.resource.data.replyTo.senderName == 'Unavailable' &&
+          request.resource.data.replyTo.content == 'Original message unavailable' &&
+          request.resource.data.replyTo.messageType == 'deleted' &&
+          resource.data.replyTo.messageId is string &&
+          get(/databases/$(database)/documents/conversations/$(conversationId)/messages/$(resource.data.replyTo.messageId)).data.get('deleted', false) == true
+        )
       );
-      allow create: if isSignedIn() && (
-        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'whole_family' && isApprovedMember() ||
-        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'subfamily' && isMemberOfSubfamily(get(/databases/$(database)/documents/conversations/$(conversationId)).data.subfamilyId) ||
-        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'private' && isConversationParticipant(conversationId) ||
-        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'committee' && isCommitteeMember()
-      ) && request.resource.data.senderId == request.auth.uid &&
-      request.resource.data.keys().hasAll(['senderId', 'conversationId', 'messageType', 'content', 'createdAt']);
-      allow update: if isSignedIn() && request.auth.uid == resource.data.senderId && 
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['content', 'edited', 'reactions', 'replyTo']);
-      allow delete: if isSignedIn() && (request.auth.uid == resource.data.senderId || isAdmin() || isSuperAdmin());
+
+      allow delete: if isSignedIn() && (
+        isAdmin() ||
+        (
+          conversationData(conversationId).type in ['whole_family', 'subfamily', 'committee'] &&
+          hasPermission('canDeleteGroupMessages')
+        )
+      );
     }
-    
+
     // Participants subcollection
     match /conversations/{conversationId}/participants/{participantId} {
-      allow read: if isSignedIn() && (
-        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'whole_family' && isApprovedMember() ||
-        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'subfamily' && isMemberOfSubfamily(get(/databases/$(database)/documents/conversations/$(conversationId)).data.subfamilyId) ||
-        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'private' && isConversationParticipant(conversationId) ||
-        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'committee' && isCommitteeMember()
-      );
+      allow read: if isActive() && canAccessConversation(conversationId);
       allow write: if isSignedIn() && (
-        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type == 'private' && participantId == request.auth.uid ||
-        get(/databases/$(database)/documents/conversations/$(conversationId)).data.type in ['subfamily', 'committee'] && isAdmin()
+        (conversationData(conversationId).type == 'private' && participantId == request.auth.uid) ||
+        (conversationData(conversationId).type in ['subfamily', 'committee'] && isAdmin())
       );
     }
-    
-    // Announcements collection
+
+    // Per-member read markers power the real-time unread chat badges.
+    match /conversations/{conversationId}/reads/{userId} {
+      allow read: if isSignedIn() &&
+        request.auth.uid == userId &&
+        canAccessConversation(conversationId);
+
+      allow create, update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        canAccessConversation(conversationId) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.keys().hasAll(['userId', 'lastReadAt']);
+
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // ---------------------------------------------------------------------
+    // Announcements / news
+    // ---------------------------------------------------------------------
     match /announcements/{announcementId} {
-      allow read: if isSignedIn() && (
-        resource.data.audience == 'whole_family' && isApprovedMember() ||
-        resource.data.audience in ['intwari', 'ingenzi', 'isange'] && isMemberOfSubfamily(resource.data.audience) ||
-        resource.data.audience == 'committee' && isCommitteeMember()
-      );
-      allow create: if isSignedIn() && (
-        (resource.data.audience == 'whole_family' && isAdmin()) ||
-        (resource.data.audience in ['intwari', 'ingenzi', 'isange'] && isSubfamilyLeader(resource.data.audience)) ||
+      allow read: if isActive() && (
+        (resource.data.audience == 'whole_family') ||
+        (resource.data.audience in ['intwari', 'ingenzi', 'isange'] && getCurrentUserData().subfamily == resource.data.audience) ||
         (resource.data.audience == 'committee' && isCommitteeMember())
-      ) && request.resource.data.authorId == request.auth.uid;
-      allow update: if isSignedIn() && request.auth.uid == resource.data.authorId && 
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'content', 'attachments', 'pinned']);
-      allow delete: if isSignedIn() && (request.auth.uid == resource.data.authorId || isAdmin() || isSuperAdmin());
+      );
+
+      allow create: if isSignedIn() && hasPermission('canPublishNews') &&
+        request.resource.data.authorId == request.auth.uid &&
+        (
+          (request.resource.data.audience == 'whole_family') ||
+          (
+            request.resource.data.audience in ['intwari', 'ingenzi', 'isange'] &&
+            (
+              isAdmin() ||
+              getCurrentUserData().subfamily == request.resource.data.audience
+            )
+          ) ||
+          (request.resource.data.audience == 'committee' && isCommitteeMember())
+        );
+
+      allow update: if isSignedIn() && (
+        (request.auth.uid == resource.data.authorId &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'content', 'attachments', 'pinned'])) ||
+        hasPermission('canManageNews')
+      );
+
+      allow delete: if isSignedIn() && (
+        request.auth.uid == resource.data.authorId ||
+        hasPermission('canManageNews')
+      );
     }
-    
-    // Events collection
+
+    // ---------------------------------------------------------------------
+    // Family values / slogans
+    // Members read the active values; only the super admin manages them.
+    // ---------------------------------------------------------------------
+    match /slogans/{sloganId} {
+      allow read: if isActive() && (isSuperAdmin() || resource.data.active == true);
+
+      allow create: if isSignedIn() && isSuperAdmin() &&
+        request.resource.data.keys().hasAll(['text', 'order', 'active', 'createdAt', 'updatedAt', 'createdBy']) &&
+        request.resource.data.text is string &&
+        request.resource.data.text.size() > 0 &&
+        request.resource.data.text.size() <= 240 &&
+        request.resource.data.order is number &&
+        request.resource.data.active is bool &&
+        request.resource.data.createdBy == request.auth.uid;
+
+      allow update: if isSignedIn() && isSuperAdmin() &&
+        request.resource.data.text is string &&
+        request.resource.data.text.size() > 0 &&
+        request.resource.data.text.size() <= 240 &&
+        request.resource.data.order is number &&
+        request.resource.data.active is bool;
+
+      allow delete: if isSignedIn() && isSuperAdmin();
+    }
+
+    // ---------------------------------------------------------------------
+    // Events
+    // ---------------------------------------------------------------------
     match /events/{eventId} {
-      allow read: if isSignedIn() && isApprovedMember();
-      allow create: if isSignedIn() && isAdmin() && request.resource.data.organizerId == request.auth.uid;
-      allow update: if isSignedIn() && (request.auth.uid == resource.data.organizerId || isAdmin() || isSuperAdmin());
-      allow delete: if isSignedIn() && (request.auth.uid == resource.data.organizerId || isAdmin() || isSuperAdmin());
+      allow read: if isApprovedMember();
+      allow create: if isSignedIn() && hasPermission('canManageEvents') &&
+        request.resource.data.organizerId == request.auth.uid;
+      allow update: if isSignedIn() && (
+        (request.auth.uid == resource.data.organizerId && isActive()) ||
+        hasPermission('canManageEvents')
+      );
+      allow delete: if isSignedIn() && (
+        request.auth.uid == resource.data.organizerId ||
+        hasPermission('canManageEvents')
+      );
     }
-    
-    // Gallery albums collection
+
+    // ---------------------------------------------------------------------
+    // Gallery
+    // ---------------------------------------------------------------------
     match /gallery_albums/{albumId} {
-      allow read: if isSignedIn() && isApprovedMember();
-      allow create: if isSignedIn() && isApprovedMember() && request.resource.data.createdBy == request.auth.uid;
-      allow update: if isSignedIn() && (request.auth.uid == resource.data.createdBy || isAdmin() || isSuperAdmin());
-      allow delete: if isSignedIn() && (request.auth.uid == resource.data.createdBy || isAdmin() || isSuperAdmin());
+      allow read: if isApprovedMember();
+      allow create: if isSignedIn() && hasPermission('canUploadGallery') &&
+        request.resource.data.createdBy == request.auth.uid;
+      allow update: if isSignedIn() && (
+        (request.auth.uid == resource.data.createdBy && isActive()) ||
+        hasPermission('canManageGallery')
+      );
+      allow delete: if isSignedIn() && (
+        request.auth.uid == resource.data.createdBy ||
+        hasPermission('canManageGallery')
+      );
     }
-    
-    // Gallery media collection
+
     match /gallery_media/{mediaId} {
-      allow read: if isSignedIn() && isApprovedMember();
-      allow create: if isSignedIn() && isApprovedMember() && request.resource.data.uploadedBy == request.auth.uid;
-      allow update: if isSignedIn() && (request.auth.uid == resource.data.uploadedBy || isAdmin() || isSuperAdmin());
-      allow delete: if isSignedIn() && (request.auth.uid == resource.data.uploadedBy || isAdmin() || isSuperAdmin());
+      allow read: if isApprovedMember();
+      allow create: if isSignedIn() && hasPermission('canUploadGallery') &&
+        request.resource.data.uploadedBy == request.auth.uid;
+      allow update: if isSignedIn() && (
+        (request.auth.uid == resource.data.uploadedBy && isActive()) ||
+        hasPermission('canManageGallery') ||
+        // Members may toggle only their own like: the likes list may change by
+        // at most their own uid and no other field may be touched.
+        (isActive() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes']) &&
+          request.resource.data.likes is list &&
+          request.resource.data.likes.size() <= 5000 &&
+          request.resource.data.likes.toSet()
+            .difference(resource.data.get('likes', []).toSet())
+            .hasOnly([request.auth.uid]) &&
+          resource.data.get('likes', []).toSet()
+            .difference(request.resource.data.likes.toSet())
+            .hasOnly([request.auth.uid]))
+      );
+      allow delete: if isSignedIn() && (
+        request.auth.uid == resource.data.uploadedBy ||
+        hasPermission('canManageGallery')
+      );
     }
-    
-    // Gallery comments subcollection
+
     match /gallery_media/{mediaId}/comments/{commentId} {
-      allow read: if isSignedIn() && isApprovedMember();
-      allow create: if isSignedIn() && isApprovedMember() && request.resource.data.userId == request.auth.uid;
+      allow read: if isApprovedMember();
+      allow create: if isSignedIn() && isActive() &&
+        request.resource.data.userId == request.auth.uid;
       allow update: if isSignedIn() && request.auth.uid == resource.data.userId;
-      allow delete: if isSignedIn() && (request.auth.uid == resource.data.userId || isAdmin() || isSuperAdmin());
+      allow delete: if isSignedIn() && (
+        request.auth.uid == resource.data.userId ||
+        hasPermission('canModerateComments')
+      );
     }
-    
-    // Notifications collection
+
+    // ---------------------------------------------------------------------
+    // Notifications
+    // ---------------------------------------------------------------------
     match /notifications/{notificationId} {
-      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow create: if isSignedIn() && isAdmin(); // System creates notifications
-      allow update: if isSignedIn() && resource.data.userId == request.auth.uid && 
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
-      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow read: if isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        (resource.data.audience == 'admins' && isAdmin())
+      );
+
+      allow create: if isSignedIn() && (
+        isAdmin() ||
+        (
+          isActive() &&
+          request.resource.data.audience == 'admins' &&
+          request.resource.data.actorId == request.auth.uid &&
+          request.resource.data.type == 'new_member'
+        )
+      );
+
+      allow update: if isSignedIn() && (
+        (
+          resource.data.userId == request.auth.uid ||
+          (resource.data.audience == 'admins' && isAdmin())
+        ) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt'])
+      );
+
+      allow delete: if isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        (resource.data.audience == 'admins' && isAdmin())
+      );
     }
-    
-    // Reports collection
+
+    // ---------------------------------------------------------------------
+    // Reports / logs
+    // ---------------------------------------------------------------------
     match /reports/{reportId} {
-      allow read: if isSignedIn() && (request.auth.uid == resource.data.reporterId || isAdmin() || isSuperAdmin());
-      allow create: if isSignedIn() && isApprovedMember() && request.resource.data.reporterId == request.auth.uid;
-      allow update: if isSignedIn() && isAdmin();
+      allow read: if isSignedIn() && (request.auth.uid == resource.data.reporterId || isAdmin());
+      allow create: if isSignedIn() && isActive() &&
+        request.resource.data.reporterId == request.auth.uid;
+      allow update: if isAdmin();
       allow delete: if isSuperAdmin();
     }
-    
-    // Activity logs collection
+
     match /activity_logs/{logId} {
-      allow read: if isSignedIn() && isAdmin();
+      allow read: if isAdmin();
       allow create: if isSignedIn(); // System creates logs
     }
-    
-    // Settings collection
+
+    match /audit_logs/{logId} {
+      allow read: if isSuperAdmin();
+      allow create: if isSignedIn(); // System creates logs
+    }
+
+    // ---------------------------------------------------------------------
+    // Invitation codes: single-document get is public so the
+    // pre-authentication registration form can validate a code.
+    // ---------------------------------------------------------------------
+    match /invitation_codes/{codeId} {
+      allow get: if true;
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() && isSuperAdmin();
+      allow update: if isSignedIn() && (
+        isAdmin() ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedCount']) &&
+         request.resource.data.usedCount == resource.data.usedCount + 1)
+      );
+      allow delete: if isSignedIn() && isSuperAdmin();
+    }
+
+    // ---------------------------------------------------------------------
+    // Settings
+    // ---------------------------------------------------------------------
     match /settings/{settingId} {
-      allow read: if isSignedIn();
+      allow read: if isApprovedMember();
       allow write: if isSuperAdmin();
     }
   }

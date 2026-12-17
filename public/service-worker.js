@@ -1,35 +1,68 @@
 // ITETERO Service Worker
 // Provides offline support and caching for PWA
 
-const CACHE_NAME = 'itetero-v1';
-const STATIC_CACHE = 'itetero-static-v1';
-const DYNAMIC_CACHE = 'itetero-dynamic-v1';
-const IMAGE_CACHE = 'itetero-images-v1';
+const CACHE_NAME = 'itetero-v47';
+const STATIC_CACHE = `${CACHE_NAME}-static`;
+const DYNAMIC_CACHE = `${CACHE_NAME}-dynamic`;
+const IMAGE_CACHE = `${CACHE_NAME}-images`;
 
 // Assets to cache on install
 const STATIC_ASSETS = [
+  '/js/utils/install.js',
+  '/js/utils/directory-entry.js',
   '/',
   '/index.html',
+  '/admin.html',
+  '/install.html',
+  '/offline.html',
   '/manifest.json',
   '/src/css/main.css',
-  '/src/js/app.js',
-  '/src/js/firebase-config.js',
-  '/src/js/utils/toast.js',
-  '/src/js/utils/modal.js',
-  '/src/js/utils/i18n.js',
-  '/src/js/modules/theme.js',
-  '/src/js/modules/navigation.js',
-  '/src/js/modules/auth.js',
-  '/src/js/modules/home.js',
-  '/src/js/modules/dashboard.js',
-  '/src/js/modules/chat.js',
-  '/src/js/modules/gallery.js',
-  '/src/js/modules/events.js',
-  '/src/js/modules/announcements.js',
-  '/src/js/modules/about.js',
-  '/src/js/modules/admin.js',
-  '/src/js/modules/profile.js',
-  '/src/js/modules/settings.js'
+  '/js/app.js',
+  '/js/admin-login.js',
+  '/js/firebase-config.js',
+  '/js/utils/toast.js',
+  '/js/utils/modal.js',
+  '/js/utils/permissions.js',
+  '/js/utils/roles.js',
+  '/js/utils/username.js',
+  '/js/utils/announcements-query.js',
+  '/js/utils/image.js',
+  '/js/utils/lightbox.js',
+  '/js/utils/start-chat.js',
+  '/js/utils/family-roster.js',
+  '/js/modules/directory.js',
+  '/js/utils/i18n.js',
+  '/js/modules/theme.js',
+  '/js/modules/language.js',
+  '/js/modules/navigation.js',
+  '/js/modules/notifications.js',
+  '/js/modules/auth.js',
+  '/js/modules/dashboard.js',
+  '/js/modules/slogans.js',
+  '/js/modules/MemberDashboard.js',
+  '/js/modules/AdminDashboard.js',
+  '/js/modules/SuperAdminDashboard.js',
+  '/js/modules/chat.js',
+  '/js/modules/gallery.js',
+  '/js/modules/events.js',
+  '/js/modules/announcements.js',
+  '/js/modules/about.js',
+  '/js/modules/admin.js',
+  '/js/modules/profile.js',
+  '/js/modules/settings.js',
+  '/js/modules/family-info.js',
+  '/js/modules/committee.js',
+  '/images/auth-family.jpg'
+];
+
+// Firebase SDK modules are immutable per version; cache them so repeat visits
+// do not pay a network round trip before the app can start.
+const FIREBASE_SDK = [
+  'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js',
+  'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js',
+  'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js',
+  'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js',
+  'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js'
 ];
 
 // Install event - cache static assets
@@ -38,9 +71,14 @@ self.addEventListener('install', (event) => {
     caches.open(STATIC_CACHE)
       .then((cache) => {
         console.log('Caching static assets');
-        return cache.addAll(STATIC_ASSETS);
+        // Byte-for-byte fresh copy on install: HTTP cache may still hold the
+        // previous build, and this cache name is meant to pin the new one.
+        return cache.addAll(STATIC_ASSETS.map(url => new Request(url, { cache: 'reload' }))).then(() =>
+          Promise.allSettled(FIREBASE_SDK.map(url => cache.add(url)))
+        );
       })
-      .then(() => self.skipWaiting())
+      // Deliberately no skipWaiting: an update must wait for the in-app prompt
+      // so a member is never reloaded mid-message.
   );
 });
 
@@ -67,8 +105,12 @@ self.addEventListener('fetch', (event) => {
   // Skip non-GET requests
   if (request.method !== 'GET') return;
 
-  // Skip Firebase API requests (let them go to network)
+  // Skip Firebase API requests (let them go to network) and never cache
+  // authenticated/private responses in a public cache.
   if (url.hostname.includes('firebase') || url.hostname.includes('googleapis')) {
+    return;
+  }
+  if (request.headers.has('Authorization')) {
     return;
   }
 
@@ -79,9 +121,9 @@ self.addEventListener('fetch', (event) => {
   if (request.destination === 'image') {
     event.respondWith(imageCacheStrategy(request));
   } else if (request.destination === 'document' || request.destination === '') {
-    event.respondWith(pageCacheStrategy(request));
+    event.respondWith(pageCacheStrategy(request, event));
   } else {
-    event.respondWith(staticCacheStrategy(request));
+    event.respondWith(staticCacheStrategy(request, event));
   }
 });
 
@@ -109,45 +151,60 @@ async function imageCacheStrategy(request) {
   }
 }
 
-// Network-first strategy for pages
-async function pageCacheStrategy(request) {
+// Return the cached app shell immediately and refresh it in the background.
+async function pageCacheStrategy(request, event) {
   const cache = await caches.open(DYNAMIC_CACHE);
+  const cachedResponse = await cache.match(request);
+  const network = fetch(request).then(async response => {
+    if (response.ok) await cache.put(request, response.clone());
+    return response;
+  });
+
+  if (cachedResponse) {
+    event.waitUntil(network.catch(() => {}));
+    return cachedResponse;
+  }
 
   try {
-    const networkResponse = await fetch(request);
-    if (networkResponse.ok) {
-      cache.put(request, networkResponse.clone());
-    }
-    return networkResponse;
-  } catch (error) {
-    const cachedResponse = await cache.match(request);
-    if (cachedResponse) {
-      return cachedResponse;
-    }
-
-    // Return offline page for navigation requests
+    return await network;
+  } catch {
     if (request.mode === 'navigate') {
-      const offlineResponse = await cache.match('/index.html');
-      if (offlineResponse) return offlineResponse;
+      const offlinePage = await cache.match('/offline.html');
+      if (offlinePage) return offlinePage;
+      const shell = await cache.match('/index.html');
+      if (shell) return shell;
     }
-
     return new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
   }
 }
 
-// Stale-while-revalidate for static assets
-async function staticCacheStrategy(request) {
+// Cache-first for static assets. Versioned URLs (?v=47) are immutable for the
+// lifetime of a release, so they are served straight from cache without any
+// background network traffic. Unversioned assets use stale-while-revalidate.
+async function staticCacheStrategy(request, event) {
   const cache = await caches.open(STATIC_CACHE);
   const cachedResponse = await cache.match(request);
+  const isVersioned = new URL(request.url).searchParams.has('v');
 
-  const fetchPromise = fetch(request).then((networkResponse) => {
-    if (networkResponse.ok) {
-      cache.put(request, networkResponse.clone());
+  if (cachedResponse && isVersioned) return cachedResponse;
+
+  const network = fetch(request).then((response) => {
+    if (response.ok) {
+      cache.put(request, response.clone());
     }
-    return networkResponse;
-  }).catch(() => cachedResponse);
+    return response;
+  });
 
-  return cachedResponse || fetchPromise;
+  if (cachedResponse) {
+    event.waitUntil(network.catch(() => {}));
+    return cachedResponse;
+  }
+
+  try {
+    return await network;
+  } catch {
+    return new Response('', { status: 503, statusText: 'Service Unavailable' });
+  }
 }
 
 // Background sync for offline actions
@@ -219,9 +276,10 @@ self.addEventListener('notificationclick', (event) => {
 
 // Message handling from main thread
 self.addEventListener('message', (event) => {
-  if (event.data === 'skipWaiting') {
+  const data = event.data;
+  if (data === 'skipWaiting' || data?.type === 'SKIP_WAITING') {
     self.skipWaiting();
-  } else if (event.data === 'clearCache') {
+  } else if (data === 'clearCache' || data?.type === 'CLEAR_CACHE') {
     clearAllCaches();
   }
 });

@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Install the ITETERO family app on your phone or computer.">
+  <meta name="theme-color" content="#0A0A0A">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="ITETERO FAMILY">
+  <meta name="application-name" content="ITETERO FAMILY">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=46">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=46">
+  <link rel="apple-touch-icon" href="/icon-180.png?v=46">
+  <link rel="apple-touch-startup-image" href="/splash-1170x2532.png?v=46" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)">
+  <link rel="apple-touch-startup-image" href="/splash-1284x2778.png?v=46" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)">
+  <link rel="apple-touch-startup-image" href="/splash-750x1334.png?v=46" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)">
+  <title>Install ITETERO FAMILY</title>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --bg-card: #151515;
+      --bg-soft: #1c1c1c;
+      --border: #2a2a2a;
+      --text: #f5f5f5;
+      --text-muted: #a3a3a3;
+      --gold: #d4af37;
+      --gold-soft: rgba(212, 175, 55, 0.14);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: clamp(16px, 4vw, 48px) 16px 64px;
+      background:
+        radial-gradient(1000px 500px at 15% -10%, rgba(212, 175, 55, 0.10), transparent 60%),
+        radial-gradient(900px 500px at 100% 0%, rgba(212, 175, 55, 0.06), transparent 55%),
+        linear-gradient(180deg, #111 0%, var(--bg) 45%);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap { max-width: 760px; margin: 0 auto; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      font-size: 13px;
+      color: var(--gold);
+      text-transform: uppercase;
+      text-decoration: none;
+    }
+
+    .brand img { width: 30px; height: 30px; border-radius: 9px; }
+
+    .top-link {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 14px;
+      padding: 9px 16px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .top-link:hover { color: var(--gold); border-color: rgba(212, 175, 55, 0.5); }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.01)), var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+    }
+
+    .hero { padding: clamp(24px, 5vw, 44px); text-align: center; }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(30px, 6vw, 44px);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .lede {
+      margin: 0 auto 26px;
+      max-width: 34ch;
+      color: var(--text-muted);
+      font-size: clamp(15px, 2.5vw, 17px);
+      line-height: 1.55;
+    }
+
+    .install-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 420px;
+      min-height: 60px;
+      padding: 16px 26px;
+      border: 0;
+      border-radius: 15px;
+      background: linear-gradient(135deg, #e4c355, var(--gold) 55%, #b8952b);
+      color: #121212;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 14px 34px rgba(212, 175, 55, 0.28);
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .install-btn:hover { transform: translateY(-1px); box-shadow: 0 18px 40px rgba(212, 175, 55, 0.36); }
+    .install-btn:active { transform: translateY(0); }
+    .install-btn svg { width: 22px; height: 22px; }
+
+    .hint {
+      display: none;
+      margin: 18px auto 0;
+      max-width: 440px;
+      padding: 14px 18px;
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      border-radius: 14px;
+      background: var(--gold-soft);
+      color: var(--gold);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .hint.show { display: block; }
+
+    .note {
+      margin: 22px 0 0;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .device {
+      padding: 24px;
+      transition: border-color 0.2s;
+    }
+
+    .device.is-current { border-color: rgba(212, 175, 55, 0.55); }
+
+    .device-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .device-icon {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--gold-soft);
+      color: var(--gold);
+      flex: 0 0 auto;
+    }
+
+    .device-icon svg { width: 22px; height: 22px; }
+
+    .device h2 { margin: 0; font-size: 17px; }
+
+    .device p.sub { margin: 3px 0 0; color: var(--text-muted); font-size: 12.5px; }
+
+    ol { margin: 0; padding-left: 20px; color: var(--text-muted); font-size: 14px; line-height: 1.7; }
+    ol strong { color: var(--text); font-weight: 600; }
+
+    .badge {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--gold);
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      border-radius: 999px;
+      padding: 4px 9px;
+    }
+
+    .desktop {
+      margin-top: 18px;
+      padding: 20px 24px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .desktop svg { color: var(--gold); flex: 0 0 auto; margin-top: 2px; }
+    .desktop strong { color: var(--text); }
+
+    footer {
+      margin-top: 26px;
+      text-align: center;
+      color: #6b6b6b;
+      font-size: 12.5px;
+    }
+
+    footer a { color: var(--text-muted); }
+
+    @media (max-width: 620px) {
+      .grid { grid-template-columns: 1fr; }
+      .hero { padding: 26px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <a class="brand" href="/">
+        <img src="/icon-192.png?v=46" alt="">
+        ITETERO FAMILY
+      </a>
+      <a class="top-link" href="/">Open app</a>
+    </div>
+
+    <main class="card hero">
+      <p class="eyebrow">ITETERO app</p>
+      <h1>Install the family app</h1>
+      <p class="lede">Tap download, then follow the short steps for your phone. The app opens full screen and works even on a weak connection.</p>
+
+      <button type="button" class="install-btn" id="install-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        <span id="install-btn-label">Download app</span>
+      </button>
+
+      <p class="hint" id="install-hint"></p>
+      <p class="note">No app store needed. Android installs from Chrome; iPhone installs from Safari.</p>
+    </main>
+
+    <section class="grid">
+      <article class="card device" id="android-card">
+        <div class="device-head">
+          <span class="device-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2.5"></rect><line x1="11" y1="18" x2="13" y2="18"></line></svg>
+          </span>
+          <div>
+            <h2>Android</h2>
+            <p class="sub">Chrome, Edge, Samsung Internet</p>
+          </div>
+          <span class="badge" id="android-badge" hidden>This phone</span>
+        </div>
+        <ol>
+          <li>Open <strong>ITETERO</strong> in <strong>Chrome</strong>.</li>
+          <li>Tap <strong>INSTALL ITETERO APP</strong>, or Chrome menu ⋮ → <strong>Install app</strong>.</li>
+          <li>Confirm <strong>Install</strong>.</li>
+          <li>Open ITETERO from your home screen.</li>
+        </ol>
+      </article>
+
+      <article class="card device" id="iphone-card">
+        <div class="device-head">
+          <span class="device-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2.5"></rect><line x1="11" y1="18" x2="13" y2="18"></line></svg>
+          </span>
+          <div>
+            <h2>iPhone &amp; iPad</h2>
+            <p class="sub">Safari</p>
+          </div>
+          <span class="badge" id="iphone-badge" hidden>This phone</span>
+        </div>
+        <ol>
+          <li>Open <strong>ITETERO</strong> in <strong>Safari</strong>.</li>
+          <li>Tap the <strong>Share</strong> icon.</li>
+          <li>Select <strong>Add to Home Screen</strong>.</li>
+          <li>Tap <strong>Add</strong>, then open ITETERO from the home screen.</li>
+        </ol>
+      </article>
+    </section>
+
+    <section class="card desktop">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+      <p style="margin:0;">On a computer, open this site in <strong>Chrome</strong> or <strong>Edge</strong> and click the install icon in the address bar, or choose <strong>Install app</strong> from the browser menu.</p>
+    </section>
+
+    <footer>
+      Already installed? <a href="/">Open ITETERO</a>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var deferredPrompt = null;
+      var installBtn = document.getElementById('install-btn');
+      var installLabel = document.getElementById('install-btn-label');
+      var hint = document.getElementById('install-hint');
+      var ua = navigator.userAgent;
+      var isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var isAndroid = /android/i.test(ua);
+      var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+      function markCurrent() {
+        if (isIOS) {
+          document.getElementById('iphone-card').classList.add('is-current');
+          document.getElementById('iphone-badge').hidden = false;
+        } else if (isAndroid) {
+          document.getElementById('android-card').classList.add('is-current');
+          document.getElementById('android-badge').hidden = false;
+        }
+      }
+
+      function showHint(message) {
+        hint.textContent = message;
+        hint.classList.add('show');
+      }
+
+      if (isStandalone) {
+        installLabel.textContent = 'APP INSTALLED — Open app';
+        installBtn.addEventListener('click', function () { window.location.href = '/'; });
+        showHint('ITETERO is already installed on this device. Open it any time from your home screen.');
+      } else {
+        window.addEventListener('beforeinstallprompt', function (event) {
+          event.preventDefault();
+          deferredPrompt = event;
+        });
+
+        window.addEventListener('appinstalled', function () {
+          installLabel.textContent = 'Installed — opening app';
+          window.location.href = '/';
+        });
+
+        installBtn.addEventListener('click', async function () {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            var choice = await deferredPrompt.userChoice.catch(function () { return { outcome: 'dismissed' }; });
+            deferredPrompt = null;
+            if (choice.outcome === 'accepted') {
+              installLabel.textContent = 'Installing...';
+            } else {
+              showHint('Install was cancelled. Tap Download app again whenever you are ready, or use the steps below.');
+            }
+            return;
+          }
+
+          if (isIOS) {
+            showHint('On iPhone: tap the Share button in Safari, then choose "Add to Home Screen" → Add.');
+          } else if (isAndroid) {
+            showHint('In Chrome: open the three-dot menu, then tap "Install app" or "Add to Home screen".');
+          } else {
+            showHint('In Chrome or Edge: click the install icon in the address bar, or choose "Install app" from the browser menu.');
+          }
+        });
+      }
+
+      markCurrent();
+    })();
+  </script>
+</body>
+</html>
