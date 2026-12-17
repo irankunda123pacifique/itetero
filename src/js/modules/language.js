@@ -2,7 +2,7 @@
    Language Module - Wrapper for i18n
    ========================================================================== */
 
-import { LanguageManager, initI18n } from '../utils/i18n.js';
+import { LanguageManager, initI18n } from '../utils/i18n.js?v=46';
 
 let languageManager = null;
 
@@ -16,4 +16,4 @@ export function getLanguageManager() {
   return languageManager;
 }
 
-export { LanguageManager } from '../utils/i18n.js';
+export { LanguageManager } from '../utils/i18n.js?v=46';

@@ -19,10 +19,17 @@ export class Modal {
         <div class="modal-backdrop"></div>
         <div class="modal-content">
           ${options.title ? `<div class="modal-header"><h3>${options.title}</h3><button class="modal-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div>` : ''}
-          <div class="modal-body">${content}</div>
+          <div class="modal-body"></div>
           ${options.footer ? `<div class="modal-footer">${options.footer}</div>` : ''}
         </div>
       `;
+
+      const body = modal.querySelector('.modal-body');
+      if (content instanceof Node) {
+        body.appendChild(content);
+      } else {
+        body.innerHTML = content;
+      }
 
       this.container.appendChild(modal);
       this.currentModal = modal;
@@ -52,15 +59,25 @@ export class Modal {
 
       // Close handlers
       const close = (result) => {
+        if (modal.dataset.closing === 'true') return;
+        modal.dataset.closing = 'true';
         modal.removeEventListener('keydown', handleTab);
         modal.classList.add('removing');
-        modal.addEventListener('animationend', () => {
+
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
           modal.remove();
-          this.currentModal = null;
+          // A new modal may have opened while this one was animating out.
+          if (this.currentModal === modal) this.currentModal = null;
           this.onCloseCallbacks.forEach(cb => cb(result));
           this.onCloseCallbacks = [];
           resolve(result);
-        }, { once: true });
+        };
+
+        modal.addEventListener('animationend', finish, { once: true });
+        setTimeout(finish, 400);
       };
 
       // Backdrop click
@@ -68,6 +85,21 @@ export class Modal {
 
       // Close button
       modal.querySelector('.modal-close')?.addEventListener('click', () => close(false));
+
+      // Cancel buttons rendered inside the modal content
+      modal.querySelectorAll('[data-modal-close]').forEach(btn => {
+        btn.addEventListener('click', () => close(false));
+      });
+
+      // Footer result buttons
+      modal.querySelectorAll('.modal-footer [data-result]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          let value = btn.dataset.result;
+          if (value === 'true') value = true;
+          else if (value === 'false') value = false;
+          close(value);
+        });
+      });
 
       // Escape key
       const handleEscape = (e) => {
@@ -115,7 +147,7 @@ export class Modal {
   }
 
   prompt(message, options = {}) {
-    return this.open(`
+    const resultPromise = this.open(`
       <p>${message}</p>
       <input type="${options.type || 'text'}" class="form-input" id="modal-prompt-input" value="${options.defaultValue || ''}" placeholder="${options.placeholder || ''}" autofocus>
     `, {
@@ -124,9 +156,11 @@ export class Modal {
         <button class="btn btn-secondary" data-result="cancel">${options.cancelText || 'Cancel'}</button>
         <button class="btn btn-primary" data-result="ok">${options.confirmText || 'OK'}</button>
       `
-    }).then(result => {
+    });
+    const input = document.getElementById('modal-prompt-input');
+
+    return resultPromise.then(result => {
       if (result === 'ok') {
-        const input = document.getElementById('modal-prompt-input');
         return input?.value || '';
       }
       return null;

@@ -11,6 +11,8 @@ import {
   getDocs,
   onSnapshot
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { fetchVisibleAnnouncements } from '../utils/announcements-query.js?v=46';
+import { hasCommitteeAccess } from '../utils/roles.js?v=46';
 
 export class FamilyInfoManager {
   constructor(db, auth) {
@@ -20,8 +22,8 @@ export class FamilyInfoManager {
   }
 
   async getContent() {
-    // Load dynamic family content for authenticated users
-    this.loadFamilyContent();
+    // Wait for the page markup to be inserted before loading content.
+    setTimeout(() => this.loadFamilyContent(), 0);
 
     return `
       <!-- Family Overview -->
@@ -107,31 +109,33 @@ export class FamilyInfoManager {
     if (!currentUser) return;
 
     try {
-      // Get total approved members
-      const usersQuery = query(
-        collection(this.db, 'users'),
-        where('status', '==', 'approved')
-      );
-      const usersSnapshot = await getDocs(usersQuery);
-      const totalMembers = usersSnapshot.size;
+      // The directory is the member-readable projection of approved users.
+      const visibilities = ['public'];
+      if (hasCommitteeAccess(window.App?.userData)) visibilities.push('committee');
 
-      // Get subfamily counts
+      const directorySnapshots = await Promise.all(visibilities.map(visibility => getDocs(query(
+        collection(this.db, 'member_directory'),
+        where('profileVisibility', '==', visibility),
+        where('directoryVisible', '==', true),
+        limit(500)
+      ))));
+
+      let totalMembers = 0;
       const subfamilyCounts = {};
-      usersSnapshot.docs.forEach(doc => {
-        const data = doc.data();
-        const subfamily = data.subfamily;
-        if (subfamily) {
-          subfamilyCounts[subfamily] = (subfamilyCounts[subfamily] || 0) + 1;
-        }
+      let committeeCount = 0;
+      const seen = new Set();
+      directorySnapshots.forEach(snapshot => {
+        snapshot.docs.forEach(docItem => {
+          if (seen.has(docItem.id)) return;
+          seen.add(docItem.id);
+          totalMembers += 1;
+          const data = docItem.data();
+          if (data.subfamily) {
+            subfamilyCounts[data.subfamily] = (subfamilyCounts[data.subfamily] || 0) + 1;
+          }
+          if (data.committeeMember === true) committeeCount += 1;
+        });
       });
-
-      // Get pending registrations
-      const pendingQuery = query(
-        collection(this.db, 'users'),
-        where('status', '==', 'pending')
-      );
-      const pendingSnapshot = await getDocs(pendingQuery);
-      const pendingCount = pendingSnapshot.size;
 
       // Get upcoming events
       const eventsQuery = query(
@@ -141,12 +145,12 @@ export class FamilyInfoManager {
       const eventsSnapshot = await getDocs(eventsQuery);
       const upcomingEvents = eventsSnapshot.size;
 
-      // Get gallery albums
-      const albumsQuery = query(
-        collection(this.db, 'gallery_albums')
+      // Get gallery photos
+      const photosQuery = query(
+        collection(this.db, 'gallery_media')
       );
-      const albumsSnapshot = await getDocs(albumsQuery);
-      const totalAlbums = albumsSnapshot.size;
+      const photosSnapshot = await getDocs(photosQuery);
+      const totalPhotos = photosSnapshot.size;
 
       container.innerHTML = `
         <div class="stat-card">
@@ -170,9 +174,9 @@ export class FamilyInfoManager {
           <div class="stat-label" data-i18n="isange_members">ISANGE Members</div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon">⏳</div>
-          <div class="stat-value">${pendingCount}</div>
-          <div class="stat-label" data-i18n="pending_registrations">Pending Registrations</div>
+          <div class="stat-icon">⭐</div>
+          <div class="stat-value">${committeeCount}</div>
+          <div class="stat-label" data-i18n="committee_members">Committee Members</div>
         </div>
         <div class="stat-card">
           <div class="stat-icon">📅</div>
@@ -181,8 +185,8 @@ export class FamilyInfoManager {
         </div>
         <div class="stat-card">
           <div class="stat-icon">📸</div>
-          <div class="stat-value">${totalAlbums}</div>
-          <div class="stat-label" data-i18n="gallery_albums_count">Gallery Albums</div>
+          <div class="stat-value">${totalPhotos}</div>
+          <div class="stat-label">Gallery Photos</div>
         </div>
       `;
     } catch (error) {
@@ -204,9 +208,8 @@ export class FamilyInfoManager {
     try {
       for (const subfamily of subfamilies) {
         const q = query(
-          collection(this.db, 'users'),
-          where('subfamily', '==', subfamily.id),
-          where('status', '==', 'approved')
+          collection(this.db, 'member_directory'),
+          where('subfamily', '==', subfamily.id)
         );
         const snapshot = await getDocs(q);
         subfamily.count = snapshot.size;
@@ -234,14 +237,14 @@ export class FamilyInfoManager {
             <div class="member-avatars">
               ${sf.members.map(m => `
                 <div class="member-avatar-wrapper" title="${m.fullName}">
-                  <img src="${m.profilePicture || '/images/default-avatar.svg'}" alt="${m.fullName}" class="member-avatar-sm">
+                  <img src="${m.profilePicture || '/images/default-avatar.svg'}" alt="${m.fullName}" class="member-avatar-sm" loading="lazy" decoding="async">
                 </div>
               `).join('')}
               ${sf.count > 5 ? `<span class="member-count-more">+${sf.count - 5} more</span>` : ''}
             </div>
           </div>
         ` : ''}
-        <a href="#" class="btn btn-outline subfamily-link" data-page="member-directory" data-subfamily="${sf.id}">View All Members</a>
+        <a href="#" class="btn btn-outline subfamily-link" data-page="directory" data-subfamily="${sf.id}">View All Members</a>
       </article>
     `).join('');
   }
@@ -252,9 +255,8 @@ export class FamilyInfoManager {
 
     try {
       const q = query(
-        collection(this.db, 'users'),
-        where('committeeMember', '==', true),
-        where('status', '==', 'approved')
+        collection(this.db, 'member_directory'),
+        where('committeeMember', '==', true)
       );
       const snapshot = await getDocs(q);
 
@@ -269,7 +271,7 @@ export class FamilyInfoManager {
           <div class="committee-member">
             <img src="${data.profilePicture || '/images/default-avatar.svg'}" alt="${data.fullName}" class="member-avatar">
             <h4>${data.fullName}</h4>
-            <p class="member-role">${data.positionInItetero || 'Committee Member'}</p>
+            <p class="member-role">${data.committeePosition || 'Committee Member'}</p>
             <p class="member-subfamily">${this.formatSubfamily(data.subfamily)}</p>
           </div>
         `;
@@ -288,54 +290,16 @@ export class FamilyInfoManager {
     if (!currentUser) return;
 
     try {
-      // Get user's subfamily to filter announcements
-      const userDoc = await getDocs(query(
-        collection(this.db, 'users'),
-        where('id', '==', currentUser.uid) // This won't work, need different approach
-      ));
-      
-      // Better: load user data from AuthManager or cache
-      const userData = window.App?.managers.auth?.userData;
-      const userSubfamily = userData?.subfamily;
-      const isCommittee = userData?.committeeMember;
+      const userData = window.App?.userData;
 
-      // Build query based on user's access
-      let announcementsQuery;
-      const conditions = [
-        orderBy('createdAt', 'desc'),
-        limit(5)
-      ];
+      const announcements = await fetchVisibleAnnouncements(this.db, userData, 5);
 
-      if (isCommittee) {
-        // Committee can see all announcements
-        announcementsQuery = query(
-          collection(this.db, 'announcements'),
-          ...conditions
-        );
-      } else if (userSubfamily) {
-        // Regular members see whole_family + their subfamily
-        announcementsQuery = query(
-          collection(this.db, 'announcements'),
-          where('audience', 'in', ['whole_family', userSubfamily]),
-          ...conditions
-        );
-      } else {
-        announcementsQuery = query(
-          collection(this.db, 'announcements'),
-          where('audience', '==', 'whole_family'),
-          ...conditions
-        );
-      }
-
-      const snapshot = await getDocs(announcementsQuery);
-
-      if (snapshot.empty) {
+      if (!announcements.length) {
         container.innerHTML = `<p class="empty-state" data-i18n="no_announcements">No announcements yet</p>`;
         return;
       }
 
-      container.innerHTML = snapshot.docs.map(doc => {
-        const data = doc.data();
+      container.innerHTML = announcements.map(data => {
         const audienceLabels = {
           whole_family: '🌐 Whole Family',
           intwari: '⚔️ INTWARI',
@@ -353,7 +317,7 @@ export class FamilyInfoManager {
             <div class="announcement-footer">
               <span class="announcement-author">By ${data.authorName || 'Admin'}</span>
               <span class="announcement-audience">${audienceLabels[data.audience] || data.audience}</span>
-              <a href="#" class="btn btn-link btn-sm" data-page="announcements" data-announcement-id="${doc.id}" data-i18n="view_all">Read More</a>
+              <a href="#" class="btn btn-link btn-sm" data-page="announcements" data-announcement-id="${data.id}" data-i18n="view_all">Read More</a>
             </div>
           </article>
         `;
@@ -386,7 +350,7 @@ export class FamilyInfoManager {
         const data = doc.data();
         return `
           <article class="event-card">
-            ${data.posterUrl ? `<img src="${data.posterUrl}" alt="${data.title}" class="event-poster">` : ''}
+            ${data.posterUrl ? `<img src="${data.posterUrl}" alt="${data.title}" class="event-poster" loading="lazy" decoding="async">` : ''}
             <div class="event-content">
               <div class="event-date">
                 <span class="event-day">${this.getDay(data.date)}</span>
@@ -469,7 +433,7 @@ export class FamilyInfoManager {
   }
 
   formatSubfamily(subfamily) {
-    const names = { intwari: 'INTWARI', ingenzi: 'INGENZI', isange: 'ISANGE' };
+    const names = { intwari: 'INTWARI', ingenzi: 'INGENZI', isange: 'ISANGE', none: 'No subfamily' };
     return names[subfamily] || subfamily;
   }
 
