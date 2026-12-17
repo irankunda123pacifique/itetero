@@ -30,7 +30,8 @@ import {
   addDoc,
   query,
   where,
-  getDocs
+  getDocs,
+  runTransaction
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 import { emptyPermissions } from '../utils/permissions.js?v=46';
@@ -56,6 +57,8 @@ export class AuthManager {
     this.registerData = {};
     this.currentStep = 1;
     this.totalSteps = 4;
+    this.loginInProgress = false;
+    this.registerInProgress = false;
     this.initForms();
   }
 
@@ -441,6 +444,7 @@ export class AuthManager {
 
   async handleLogin(e) {
     e.preventDefault();
+    if (this.loginInProgress) return;
     const form = e.target;
     const submitBtn = form.querySelector('button[type="submit"]');
     const identifier = form.identifier.value.trim();
@@ -452,6 +456,7 @@ export class AuthManager {
       return;
     }
 
+    this.loginInProgress = true;
     this.setLoading(submitBtn, true);
 
     try {
@@ -517,6 +522,7 @@ export class AuthManager {
       document.getElementById('loading-screen')?.classList.add('hidden');
       this.handleAuthError(error);
     } finally {
+      this.loginInProgress = false;
       this.setLoading(submitBtn, false);
     }
   }
@@ -545,6 +551,7 @@ export class AuthManager {
 
   async handleRegister(e) {
     e.preventDefault();
+    if (this.registerInProgress) return;
     const form = e.target;
     const submitBtn = form.querySelector('button[type="submit"]');
 
@@ -555,11 +562,18 @@ export class AuthManager {
 
     // Collect final step data
     this.collectStepData(this.currentStep);
+    this.registerInProgress = true;
+    this.setLoading(submitBtn, true);
+    const abortRegistration = () => {
+      this.registerInProgress = false;
+      this.setLoading(submitBtn, false);
+    };
 
     // Check invitation code - validate against server-side stored codes
     const inviteCode = this.registerData.inviteCode?.trim();
     if (!inviteCode) {
       window.App?.managers.toast?.error('Invitation code is required');
+      abortRegistration();
       return;
     }
 
@@ -567,12 +581,14 @@ export class AuthManager {
     const isValidCode = await this.validateInvitationCode(inviteCode);
     if (!isValidCode) {
       window.App?.managers.toast?.error('Invalid or expired invitation code. Please contact a family member.');
+      abortRegistration();
       return;
     }
 
     // Check terms accepted
     if (!this.registerData.terms) {
       window.App?.managers.toast?.error('Please accept the terms and conditions');
+      abortRegistration();
       return;
     }
 
@@ -581,6 +597,7 @@ export class AuthManager {
     if (usernameError) {
       window.App?.managers.toast?.error(usernameError);
       this.goToStep(3);
+      abortRegistration();
       return;
     }
 
@@ -589,13 +606,12 @@ export class AuthManager {
       if (existingUsername.exists()) {
         window.App?.managers.toast?.error('That username is already taken. Please choose another one.');
         this.goToStep(3);
+        abortRegistration();
         return;
       }
     } catch (error) {
       console.warn('Could not check username availability:', error);
     }
-
-    this.setLoading(submitBtn, true);
 
     try {
       // Create user with email and password
@@ -663,23 +679,27 @@ export class AuthManager {
         updatedAt: serverTimestamp()
       };
 
-      await setDoc(doc(this.db, 'users', user.uid), userData);
-
-      // Publish the username -> email mapping (ciphertext only; the password
-      // is required to decrypt it). Missing this is not fatal: the member can
-      // add a username later from their profile.
-      try {
-        const mapping = await encryptEmailForUsername(username, this.registerData.password, userData.email);
-        await setDoc(doc(this.db, 'usernames', username), {
+      // Commit the profile and username claim atomically. Concurrent signups
+      // cannot claim the same username or leave a profile without its mapping.
+      const mapping = await encryptEmailForUsername(username, this.registerData.password, userData.email);
+      const userRef = doc(this.db, 'users', user.uid);
+      const usernameRef = doc(this.db, 'usernames', username);
+      await runTransaction(this.db, async (transaction) => {
+        const existingUsername = await transaction.get(usernameRef);
+        if (existingUsername.exists()) {
+          const duplicateError = new Error('That username is already taken. Please choose another one.');
+          duplicateError.code = 'itetero/username-taken';
+          throw duplicateError;
+        }
+        transaction.set(userRef, userData);
+        transaction.set(usernameRef, {
           ...mapping,
           username,
           uid: user.uid,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp()
         });
-      } catch (mappingError) {
-        console.warn('Could not create username mapping:', mappingError);
-      }
+      });
 
       this.userData = { id: user.uid, ...userData };
       if (window.App) {
@@ -769,6 +789,7 @@ export class AuthManager {
       document.getElementById('loading-screen')?.classList.add('hidden');
       this.handleAuthError(error);
     } finally {
+      this.registerInProgress = false;
       this.setLoading(submitBtn, false);
     }
   }
@@ -952,7 +973,8 @@ export class AuthManager {
       'auth/phone-number-already-exists': 'An account with this phone number already exists',
       'auth/invalid-phone-number': 'Invalid phone number format',
       'auth/too-many-requests': 'Too many attempts. Please try again later',
-      'auth/network-request-failed': 'Network error. Please check your connection'
+      'auth/network-request-failed': 'Network error. Please check your connection',
+      'itetero/username-taken': 'That username is already taken. Please choose another one.'
     };
 
     const message = messages[error.code] || 'An error occurred. Please try again.';
