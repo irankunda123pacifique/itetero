@@ -229,7 +229,8 @@ export class ChatManager {
       this.renderFromCache();
     }
     this.loadMembersForSearch();
-    await this.ensureDefaultConversations();
+    // Default family rooms are already prepared by init(); don't block the chat UI on extra reads.
+    this.ensureDefaultConversations().catch(() => {});
     await this.loadConversations();
     this.startConversationListSync(window.App?.userData);
     if (params.chat && params.chat !== 'new') {
@@ -1236,13 +1237,13 @@ export class ChatManager {
     }
 
     return `
-      <article class="message ${isOwn ? 'own' : ''} ${message.edited ? 'edited' : ''}" data-message-id="${message.id}" data-sender-id="${message.senderId}" data-message-type="${message.messageType || 'text'}" data-created-at="${createdMillis}">
+      <article class="message ${isOwn ? 'own' : ''} ${message.edited ? 'edited' : ''}" data-message-id="${this.escapeHtml(message.id)}" data-sender-id="${this.escapeHtml(message.senderId || '')}" data-sender-name="${this.escapeHtml(message.senderName || '')}" data-message-type="${this.escapeHtml(message.messageType || 'text')}" data-created-at="${createdMillis}">
         ${!isOwn ? `<div class="message-avatar">${senderPhoto
           ? `<img src="${this.escapeHtml(senderPhoto)}" alt="" class="message-avatar-img" loading="lazy">`
           : this.escapeHtml(message.senderName?.charAt(0) || '?')}</div>` : ''}
         <div class="message-content">
           <div class="message-header">
-            ${!isOwn ? `<span class="message-sender">${message.senderName || 'Unknown'}</span>` : ''}
+            ${!isOwn ? `<span class="message-sender">${this.escapeHtml(message.senderName || 'Unknown')}</span>` : ''}
             <time class="message-time">${time}</time>
           </div>
           ${replyHtml}
@@ -1705,7 +1706,7 @@ export class ChatManager {
     const messageData = {
       id: messageId,
       senderId: messageEl.dataset.senderId,
-      senderName: messageEl.querySelector('.message-sender')?.textContent || 'Someone',
+      senderName: messageEl.dataset.senderName || messageEl.querySelector('.message-sender')?.textContent || 'Someone',
       content: preview,
       messageType
     };
