@@ -11,7 +11,7 @@ import { Toast } from './utils/toast.js?v=47';
 import { Modal } from './utils/modal.js?v=47';
 import { LanguageManager, initI18n, i18n } from './utils/i18n.js?v=47';
 import { initInstallPrompt, initAppUpdates, initOfflineStatus } from './utils/install.js?v=51';
-import { mountHeaderSlogans } from './modules/slogans.js?v=59';
+import { mountHeaderSlogans } from './modules/slogans.js?v=60';
 
 // Global app state
 const App = {
@@ -27,7 +27,7 @@ let stopHeaderSlogans = null;
 
 const MANAGER_LOADERS = {
   dashboard: async () => {
-    const { DashboardManager } = await import('./modules/dashboard.js?v=47');
+    const { DashboardManager } = await import('./modules/dashboard.js?v=60');
     return new DashboardManager(db, null);
   },
   chat: async () => {
