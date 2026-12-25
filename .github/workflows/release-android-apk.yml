@@ -40,6 +40,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          for secret_value in "$KEYSTORE_BASE64" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD"; do
+            if [[ -n "$secret_value" ]]; then echo "::add-mask::$secret_value"; fi
+          done
           KEYSTORE_FILE="$RUNNER_TEMP/itetero-release.p12"
           mkdir -p "$RUNNER_TEMP/itetero-signing-setup"
 
@@ -67,6 +70,8 @@ jobs:
             STORE_PASSWORD="$(openssl rand -hex 24)"
             KEY_PASSWORD="$STORE_PASSWORD"
             KEY_ALIAS="itetero-release"
+            echo "::add-mask::$STORE_PASSWORD"
+            echo "::add-mask::$KEY_PASSWORD"
 
             keytool -genkeypair -noprompt -v \
               -keystore "$KEYSTORE_FILE" -storetype PKCS12 \
