@@ -38,6 +38,7 @@ export class DirectoryManager {
     this.searchTerm = '';
     this.searchTimer = null;
     this.loading = false;
+    this.directoryBackfillDone = false;
   }
 
   async getContent() {
@@ -211,10 +212,16 @@ export class DirectoryManager {
     this.exhausted = {};
     await this.loadMore();
 
-    // Administrators can bootstrap the directory from the users collection
-    // when the projection has never been built (or is missing new fields).
-    if (!this.members.length && !this.searchTokens().length && this.isAdminUser()) {
+    // Admins refresh the safe directory projection once per app session.
+    // This migrates older entries to include usernames and correct visibility.
+    if (!this.directoryBackfillDone && !this.searchTokens().length && this.isAdminUser()) {
       await this.backfillDirectoryFromUsers();
+      this.directoryBackfillDone = true;
+      this.members = [];
+      this.seen.clear();
+      this.cursors = {};
+      this.exhausted = {};
+      await this.loadMore();
     }
   }
 
@@ -240,7 +247,7 @@ export class DirectoryManager {
         entries.slice(i, i + 100).forEach(({ id, entry }) => {
           batch.set(doc(this.db, 'member_directory', id), entry, { merge: true });
         });
-        batch.commit().catch(error => console.warn('Directory backfill failed:', error));
+        await batch.commit();
       }
     } catch (error) {
       console.warn('Could not backfill the directory:', error);
