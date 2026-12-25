@@ -6951,3 +6951,29 @@ textarea:focus-visible,
     border-right: 0;
   }
 }
+
+
+/* Chat message portraits: compact, consistently circular member photos. */
+.message-avatar {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 30px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-primary);
+}
+.message-avatar-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+@media (max-width: 600px) {
+  .message-avatar { width: 26px; height: 26px; min-width: 26px; flex-basis: 26px; }
+}

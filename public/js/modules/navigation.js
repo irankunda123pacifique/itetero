@@ -113,11 +113,18 @@ export class NavigationManager {
       }
     }
 
+    // Focus mode belongs only to an open chat conversation; never let it leak to other pages.
+    if (pageName !== 'chats') {
+      document.body.classList.remove('chat-conversation-open');
+      document.querySelector('.chat-container')?.classList.remove('chat-open');
+    }
+
     // On mobile, tapping Chats while inside a conversation returns to the chat list.
     if (pageName === 'chats' && this.currentPage === 'chats' && !params.chat && !params.new) {
       const chatContainer = document.querySelector('.chat-container.chat-open');
       if (chatContainer) {
         chatContainer.classList.remove('chat-open');
+        document.body.classList.remove('chat-conversation-open');
         return;
       }
     }
