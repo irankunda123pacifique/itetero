@@ -24,8 +24,9 @@ export function buildDirectoryEntry(userData) {
   const profileVisibility = privacy.profileVisibility || 'public';
   const isPrivate = profileVisibility === 'private';
   const isApproved = userData?.status === 'approved';
-  const roleApproved = userData?.roleStatus === 'approved' || userData?.roleStatus === 'not_applicable';
-  const directoryVisible = !isPrivate && isApproved && roleApproved;
+  // Directory visibility follows account approval and the member's privacy choice.
+  // A pending committee-role request must not hide an otherwise approved member.
+  const directoryVisible = !isPrivate && isApproved;
 
   const showBio = !isPrivate && privacy.showBio === true && bioText.length > 0;
   const showJoinedDate = !isPrivate && privacy.showJoinedDate === true && joinedAt;
@@ -35,6 +36,7 @@ export function buildDirectoryEntry(userData) {
   return {
     fullName,
     familyName,
+    username: String(userData?.username || '').trim().toLowerCase(),
     school: String(userData?.school || '').trim(),
     subfamily: userData?.subfamily || '',
     subfamilyId: userData?.subfamily === 'none' || !userData?.subfamily ? null : userData.subfamily,
@@ -54,7 +56,7 @@ export function buildDirectoryEntry(userData) {
     directoryVisible,
     status: userData?.status || '',
     searchName: fullName.toLowerCase(),
-    searchTokens: normalizeTokens(`${fullName} ${familyName} ${userData?.roleInFamily || ''} ${userData?.school || ''} ${userData?.subfamily || ''}`),
+    searchTokens: normalizeTokens(`${fullName} ${familyName} ${userData?.username || ''} ${userData?.roleInFamily || '' ${userData?.school || ''} ${userData?.subfamily || ''}`),
     updatedAt: serverTimestamp()
   };
 }
