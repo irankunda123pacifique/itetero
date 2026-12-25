@@ -32,7 +32,7 @@
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js" crossorigin>
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js" crossorigin>
   <link rel="modulepreload" href="/js/firebase-config.js?v=47">
-  <link rel="modulepreload" href="/js/app.js?v=67">
+  <link rel="modulepreload" href="/js/app.js?v=68">
   <link rel="stylesheet" href="/src/css/main.css?v=50">
   <title>ITETERO - AERG Family Connection</title>
 </head>
@@ -754,6 +754,24 @@
 </div>
 
 <!-- App Scripts -->
-<script type="module" src="/js/app.js?v=49"></script>
+<script>
+  // Fail-safe: never leave the splash covering the app forever if a module
+  // import or startup request stalls. The app will still take over when ready.
+  window.setTimeout(() => {
+    const splash = document.getElementById('loading-screen');
+    const auth = document.getElementById('auth-container');
+    if (splash && !splash.classList.contains('hidden')) {
+      splash.classList.add('hidden');
+      auth?.classList.remove('hidden');
+      const message = document.createElement('p');
+      message.className = 'startup-fallback-message';
+      message.setAttribute('role', 'status');
+      message.textContent = 'ITETERO is taking longer than expected to connect. Check your internet connection and refresh the page.';
+      const loginCard = document.querySelector('#login-page .auth-card');
+      if (loginCard && !loginCard.querySelector('.startup-fallback-message')) loginCard.prepend(message);
+    }
+  }, 12000);
+</script>
+<script type="module" src="/js/app.js?v=68"></script>
 </body>
 </html>
