@@ -27,7 +27,7 @@ let stopHeaderSlogans = null;
 
 const MANAGER_LOADERS = {
   dashboard: async () => {
-    const { DashboardManager } = await import('./modules/dashboard.js?v=60');
+    const { DashboardManager } = await import('./modules/dashboard.js?v=61');
     return new DashboardManager(db, null);
   },
   chat: async () => {
