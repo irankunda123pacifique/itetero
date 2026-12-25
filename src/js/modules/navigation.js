@@ -119,6 +119,8 @@ export class NavigationManager {
     }
 
     this.currentPage = pageName;
+    const mainApp = document.getElementById('main-app');
+    if (mainApp) mainApp.dataset.currentPage = pageName;
 
     // Scroll to top
     window.scrollTo(0, 0);
