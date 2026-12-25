@@ -2,6 +2,11 @@ plugins {
     id 'com.android.application'
 }
 
+def releaseStoreFile = System.getenv('ITETERO_KEYSTORE_FILE')
+def releaseStorePassword = System.getenv('ITETERO_KEYSTORE_PASSWORD')
+def releaseKeyAlias = System.getenv('ITETERO_KEY_ALIAS')
+def releaseKeyPassword = System.getenv('ITETERO_KEY_PASSWORD')
+
 android {
     namespace 'com.itetero.family'
     compileSdk 35
@@ -14,9 +19,23 @@ android {
         versionName '1.0.0'
     }
 
+    signingConfigs {
+        release {
+            if (releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword) {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
+            if (releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 
