@@ -277,7 +277,7 @@ export class GalleryManager {
   }
 
   async resolveUploaderUsernames(items) {
-    const missing = [...new Set(items.filter(item => !item.uploaderUsername && item.uploadedBy).map(item => item.uploadedBy))]
+    const missing = [...new Set(items.filter(item => item.uploadedBy).map(item => item.uploadedBy))]
       .filter(uid => !this.usernameCache.has(uid));
     await Promise.all(missing.map(async uid => {
       try {
@@ -291,7 +291,8 @@ export class GalleryManager {
       }
     }));
     items.forEach(item => {
-      if (!item.uploaderUsername && item.uploadedBy) {
+      if (item.uploadedBy) {
+        // Never display a stored real-name value as the publisher label.
         item.uploaderUsername = this.usernameCache.get(item.uploadedBy) || 'member';
       }
     });
