@@ -1,7 +1,7 @@
 // ITETERO Service Worker
 // Provides offline support and caching for PWA
 
-const CACHE_NAME = 'itetero-v64';
+const CACHE_NAME = 'itetero-v65';
 const STATIC_CACHE = `${CACHE_NAME}-static`;
 const DYNAMIC_CACHE = `${CACHE_NAME}-dynamic`;
 const IMAGE_CACHE = `${CACHE_NAME}-images`;
@@ -184,7 +184,12 @@ async function pageCacheStrategy(request, event) {
 // background network traffic. Unversioned assets use stale-while-revalidate.
 async function staticCacheStrategy(request, event) {
   const cache = await caches.open(STATIC_CACHE);
-  const cachedResponse = await cache.match(request);
+  // App modules and styles use ?v= cache-busting URLs, while the install
+  // precache stores their clean paths. Match the clean cached asset as a
+  // fallback so versioned imports are served locally instead of revalidated
+  // over the network on every app launch.
+  const cachedResponse = await cache.match(request) ||
+    await cache.match(request, { ignoreSearch: true });
   const isVersioned = new URL(request.url).searchParams.has('v');
 
   if (cachedResponse && isVersioned) return cachedResponse;
