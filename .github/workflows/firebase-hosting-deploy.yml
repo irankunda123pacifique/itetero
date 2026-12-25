@@ -35,6 +35,3 @@ jobs:
 
       - name: Deploy Firebase Hosting
         run: firebase deploy --only hosting --project itetero-ffc1d
-
-      - name: Deploy Firestore security rules
-        run: firebase deploy --only firestore:rules --project itetero-ffc1d
