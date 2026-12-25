@@ -279,7 +279,7 @@
           <span class="badge" id="android-badge" hidden>This phone</span>
         </div>
         <p style="margin:0 0 16px;color:var(--text-muted);font-size:14px;line-height:1.6;">Install the Android app so ITETERO appears in your phone's app drawer and opens like a regular app.</p>
-        <a class="install-btn" style="text-decoration:none;" href="https://github.com/irankunda123pacifique/itetero-downloads/releases/latest/download/itetero-family.apk">Download Android APK</a>
+        <a class="install-btn" style="text-decoration:none;" href="https://github.com/irankunda123pacifique/itetero/releases/latest/download/itetero-family.apk">Download Android APK</a>
         <ol style="margin-top:18px;">
           <li>Tap <strong>Download Android APK</strong> and wait for the download to finish.</li>
           <li>Open your phone <strong>File Manager</strong> → <strong>Downloads</strong>.</li>
@@ -376,7 +376,7 @@
           if (isIOS) {
             showHint('On iPhone: tap the Share button in Safari, then choose "Add to Home Screen" → Add.');
           } else if (isAndroid) {
-            window.location.href = 'https://github.com/irankunda123pacifique/itetero-downloads/releases/latest/download/itetero-family.apk';
+            window.location.href = 'https://github.com/irankunda123pacifique/itetero/releases/latest/download/itetero-family.apk';
           } else {
             showHint('In Chrome or Edge: click the install icon in the address bar, or choose "Install app" from the browser menu.');
           }
@@ -386,7 +386,7 @@
       markCurrent();
       if (isAndroid && !isStandalone) {
         installLabel.textContent = 'Downloading Android app...';
-        window.setTimeout(function () { window.location.href = 'https://github.com/irankunda123pacifique/itetero-downloads/releases/latest/download/itetero-family.apk'; }, 500);
+        window.setTimeout(function () { window.location.href = 'https://github.com/irankunda123pacifique/itetero/releases/latest/download/itetero-family.apk'; }, 500);
       }
     })();
   </script>
