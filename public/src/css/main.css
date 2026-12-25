@@ -828,10 +828,27 @@ p { color: var(--text-secondary); }
 
 .loading-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
 
+.loading-logo {
+  display: block;
+  width: 88px;
+  height: 88px;
+  object-fit: contain;
+  margin-bottom: var(--space-3);
+  filter: drop-shadow(0 8px 24px rgba(212, 175, 55, 0.12));
+}
+
+.loading-brand {
+  margin-bottom: var(--space-4);
+  color: var(--text-primary);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
 .loading-spinner {
-  width: 56px;
-  height: 56px;
-  border: 3px solid var(--border-primary);
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--border-primary);
   border-top-color: var(--accent-gold);
   border-radius: 50%;
   animation: spin 1s linear infinite;
