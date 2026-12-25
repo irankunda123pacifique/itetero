@@ -89,14 +89,13 @@ export class MemberDashboard {
               </div>
               <div class="install-card-text">
                 <h3 id="install-card-title" class="section-title">Get the ITETERO app</h3>
-                <p class="install-card-desc" data-install-app-desc>Install ITETERO on your phone or computer. It opens full screen, launches from your home screen and stays up to date automatically.</p>
+                <p class="install-card-desc">Download the Android app and install it from your phone's Downloads folder. iPhone users can use Safari's Add to Home Screen.</p>
               </div>
             </div>
             <div class="install-card-actions">
-              <button type="button" class="btn btn-accent" data-install-app>
-                <span data-install-label>INSTALL ITETERO APP</span>
-              </button>
-              <button type="button" class="btn btn-ghost btn-sm" data-install-guide>Install guide</button>
+              <a class="btn btn-accent" href="https://github.com/irankunda123pacifique/itetero-downloads/releases/latest/download/itetero-family.apk" download="ITETERO-FAMILY.apk">
+                <span>DOWNLOAD ITETERO APP</span>
+              </a>
             </div>
           </div>
         </section>
