@@ -1041,7 +1041,7 @@ export class ChatManager {
     const time = message.createdAt ? this.formatMessageTime(message.createdAt) : '';
     const createdMillis = message.createdAt?.toMillis?.() || (message.createdAt ? new Date(message.createdAt).getTime() : 0);
     const canModify = isOwn && (!createdMillis || Date.now() - createdMillis < 120000);
-    const senderPhoto = this.membersById.get(message.senderId)?.profilePicture || '';
+    const senderPhoto = this.membersById.get(message.senderId)?.profilePicture || (isOwn ? userData?.profilePicture : '') || '';
     const reactions = message.reactions || {};
     const replyTo = message.replyTo;
 
@@ -1119,9 +1119,9 @@ export class ChatManager {
 
     return `
       <article class="message ${isOwn ? 'own' : ''} ${message.edited ? 'edited' : ''}" data-message-id="${message.id}" data-sender-id="${message.senderId}" data-message-type="${message.messageType || 'text'}" data-created-at="${createdMillis}">
-        ${!isOwn ? `<div class="message-avatar">${senderPhoto
-          ? `<img src="${this.escapeHtml(senderPhoto)}" alt="" class="message-avatar-img" loading="lazy">`
-          : this.escapeHtml(message.senderName?.charAt(0) || '?')}</div>` : ''}
+        <div class="message-avatar">${senderPhoto
+          ? `<img src="${this.escapeHtml(senderPhoto)}" alt="${this.escapeHtml(message.senderName || 'Member')}" class="message-avatar-img" loading="lazy">`
+          : this.escapeHtml(message.senderName?.charAt(0) || '?')}</div>
         <div class="message-content">
           <div class="message-header">
             ${!isOwn ? `<span class="message-sender">${message.senderName || 'Unknown'}</span>` : ''}
@@ -1552,7 +1552,7 @@ export class ChatManager {
           collection(this.db, 'member_directory'),
           where('profileVisibility', '==', visibility),
           where('directoryVisible', '==', true),
-          limit(80)
+          limit(200)
         ))));
 
         const seen = new Set();
@@ -1579,7 +1579,7 @@ export class ChatManager {
 
   refreshMessageAvatars() {
     document.querySelectorAll('.message[data-sender-id]').forEach(messageEl => {
-      const photo = this.membersById.get(messageEl.dataset.senderId)?.profilePicture;
+      const photo = this.membersById.get(messageEl.dataset.senderId)?.profilePicture || (messageEl.dataset.senderId === window.App?.userData?.id ? window.App?.userData?.profilePicture : '');
       if (!photo) return;
       const avatar = messageEl.querySelector('.message-avatar');
       if (!avatar || avatar.querySelector('img')) return;
