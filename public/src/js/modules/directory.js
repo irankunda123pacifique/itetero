@@ -15,7 +15,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { openImageLightbox } from '../utils/lightbox.js?v=46';
 import { startChatWithMember } from '../utils/start-chat.js?v=46';
-import { buildDirectoryEntry } from '../utils/directory-entry.js?v=46';
+import { buildDirectoryEntry } from '../utils/directory-entry.js?v=48';
 import {
   FAMILY_ROLES,
   familyRoleLabel,
