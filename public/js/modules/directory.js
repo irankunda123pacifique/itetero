@@ -344,7 +344,7 @@ export class DirectoryManager {
       const runVisibilityQuery = async (withFilter) => {
         const constraints = [
           where('profileVisibility', '==', visibility),
-          where('directoryVisible', '==', true),
+          where('status', '==', 'approved'),
           ...(withFilter ? buildFilterConstraints() : []),
           orderBy('fullName'),
           limit(PAGE_SIZE + 1)
@@ -398,7 +398,7 @@ export class DirectoryManager {
           requests.push(getDocs(query(
             collection(this.db, 'member_directory'),
             where('profileVisibility', '==', visibility),
-            where('directoryVisible', '==', true),
+            where('status', '==', 'approved'),
             where('searchTokens', 'array-contains', token),
             orderBy('fullName'),
             limit(SEARCH_LIMIT)
@@ -420,7 +420,7 @@ export class DirectoryManager {
     // token so "aline family" does not return every "aline".
     if (tokens.length > 1 || primary !== tokens.join(' ')) {
       this.members = this.members.filter(member => {
-        const haystack = `${member.fullName || ''} ${member.familyName || ''} ${member.roleInFamily || ''} ${member.school || ''} ${member.subfamily || ''}`.toLowerCase();
+        const haystack = `${member.fullName || ''} ${member.familyName || ''} ${member.username || ''} ${member.roleInFamily || '' ${member.school || ''} ${member.subfamily || ''}`.toLowerCase();
         return tokens.every(token => haystack.includes(token));
       });
       this.seen = new Set(this.members.map(member => member.id));
