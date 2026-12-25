@@ -42,7 +42,7 @@ const MANAGER_LOADERS = {
     return new NotificationManager(messaging, db);
   },
   directory: async () => {
-    const { DirectoryManager } = await import('./modules/directory.js?v=53');
+    const { DirectoryManager } = await import('./modules/directory.js?v=54');
     return new DirectoryManager(db);
   },
   gallery: async () => {
