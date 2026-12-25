@@ -1,7 +1,7 @@
 // ITETERO Service Worker
 // Provides offline support and caching for PWA
 
-const CACHE_NAME = 'itetero-v58';
+const CACHE_NAME = 'itetero-v59';
 const STATIC_CACHE = `${CACHE_NAME}-static`;
 const DYNAMIC_CACHE = `${CACHE_NAME}-dynamic`;
 const IMAGE_CACHE = `${CACHE_NAME}-images`;
