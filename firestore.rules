@@ -80,6 +80,11 @@ service cloud.firestore {
       return code is string && (
         code == '11nov2006' ||
         (
+          exists(/databases/$(database)/documents/invitation_codes/family) &&
+          inviteData('family').get('active', true) == true &&
+          inviteData('family').get('code', '').lower() == code
+        ) ||
+        (
           exists(/databases/$(database)/documents/invitation_codes/$(code)) &&
           inviteData(code).get('active', true) == true &&
           (
