@@ -47,7 +47,7 @@ const MANAGER_LOADERS = {
   },
   gallery: async () => {
     const [{ GalleryManager }, storage] = await Promise.all([
-      import('./modules/gallery.js?v=47'),
+      import('./modules/gallery.js?v=61'),
       getStorageInstance()
     ]);
     return new GalleryManager(db, storage);
