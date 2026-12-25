@@ -33,5 +33,5 @@ jobs:
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
 
-      - name: Deploy Firebase Hosting
-        run: firebase deploy --only hosting --project itetero-ffc1d
+      - name: Deploy Firebase Hosting and Firestore security rules
+        run: firebase deploy --only hosting,firestore:rules --project itetero-ffc1d
