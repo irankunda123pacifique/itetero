@@ -34,15 +34,17 @@
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js" crossorigin>
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js" crossorigin>
   <link rel="modulepreload" href="/js/firebase-config.js?v=47">
-  <link rel="modulepreload" href="/js/app.js?v=61">
-  <link rel="stylesheet" href="/src/css/main.css?v=49">
+  <link rel="modulepreload" href="/js/app.js?v=62">
+  <link rel="stylesheet" href="/src/css/main.css?v=50">
   <title>ITETERO - AERG Family Connection</title>
 </head>
 <body>
   <div id="app">
     <!-- Loading Screen -->
     <div id="loading-screen" class="loading-screen" role="status" aria-label="Loading ITETERO">
-      <div class="loading-spinner"></div>
+      <img class="loading-logo" src="/favicon.svg?v=48" alt="ITETERO FAMILY logo" width="88" height="88" fetchpriority="high">
+      <div class="loading-brand">ITETERO FAMILY</div>
+      <div class="loading-spinner" aria-hidden="true"></div>
       <p class="loading-text" data-i18n="loading">Loading...</p>
     </div>
 
