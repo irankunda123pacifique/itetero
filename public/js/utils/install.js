@@ -155,11 +155,11 @@ function bannerElement() {
   banner = document.createElement('div');
   banner.id = 'app-update-banner';
   banner.className = 'app-update-banner';
-  banner.setAttribute('role', 'status');
+  banner.setAttribute('role', 'alert');
   banner.innerHTML = `
     <div class="app-update-text">
-      <strong>A new version of ITETERO is available.</strong>
-      <span>Update now to get the latest fixes.</span>
+      <strong>ITETERO UPDATE READY</strong>
+      <span>A new version is ready. Update now to get the latest improvements.</span>
     </div>
     <div class="app-update-actions">
       <button type="button" class="btn btn-accent btn-sm" data-update-now>Update now</button>
@@ -193,6 +193,15 @@ function offerUpdate(worker) {
 
   const banner = bannerElement();
   requestAnimationFrame(() => banner.classList.add('visible'));
+  if ('Notification' in window && Notification.permission === 'granted' && updateRegistration) {
+    updateRegistration.showNotification('ITETERO update available', {
+      body: 'A new ITETERO FAMILY version is ready. Open the app and tap Update now.',
+      icon: '/icon-192.png',
+      badge: '/icon-72.png',
+      tag: 'itetero-app-update',
+      data: { url: '/' }
+    }).catch(() => {});
+  }
 
   banner.querySelector('[data-update-now]')?.addEventListener('click', () => applyUpdate(worker));
   banner.querySelector('[data-update-later]')?.addEventListener('click', () => {
@@ -231,8 +240,9 @@ export function initAppUpdates(registration) {
     if (!registration.installing && !registration.waiting) {
       registration.update().catch(() => {});
     }
-  }, 10000);
-  setInterval(() => registration.update().catch(() => {}), 60 * 60 * 1000);
+  }, 2000);
+  // Check periodically so members are notified soon after a new release.
+  setInterval(() => registration.update().catch(() => {}), 5 * 60 * 1000);
 }
 
 /* ---------------------------------------------------------- offline status */
