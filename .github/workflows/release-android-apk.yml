@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: itetero-android-release
@@ -88,10 +88,10 @@ jobs:
       - name: Build signed release APK
         run: gradle -p android assembleRelease --no-daemon
 
-      - name: Place APK in Firebase Hosting public folder
+      - name: Prepare APK for release
         run: |
-          mkdir -p public/downloads
-          cp android/app/build/outputs/apk/release/app-release.apk public/downloads/itetero-family.apk
+          mkdir -p release
+          cp android/app/build/outputs/apk/release/app-release.apk release/itetero-family.apk
 
       - name: Save first-release signing setup securely
         if: steps.signing.outputs.generated == 'true'
@@ -102,13 +102,13 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-      - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ITETERO_FFC1D }}
-
-      - name: Install Firebase CLI
-        run: npm install --global firebase-tools
-
-      - name: Publish signed APK
-        run: firebase deploy --only hosting --project itetero-ffc1d
+      - name: Publish APK as a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="android-$(date -u +%Y%m%d-%H%M%S)"
+          gh release create "$TAG" release/itetero-family.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "ITETERO FAMILY Android $TAG" \
+            --notes "Official ITETERO FAMILY Android installation package." \
+            --latest
