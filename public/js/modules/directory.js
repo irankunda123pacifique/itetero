@@ -351,7 +351,7 @@ export class DirectoryManager {
       const runVisibilityQuery = async (withFilter) => {
         const constraints = [
           where('profileVisibility', '==', visibility),
-          where('status', '==', 'approved'),
+          where('directoryVisible', '==', true),
           ...(withFilter ? buildFilterConstraints() : []),
           orderBy('fullName'),
           limit(PAGE_SIZE + 1)
@@ -405,7 +405,7 @@ export class DirectoryManager {
           requests.push(getDocs(query(
             collection(this.db, 'member_directory'),
             where('profileVisibility', '==', visibility),
-            where('status', '==', 'approved'),
+            where('directoryVisible', '==', true),
             where('searchTokens', 'array-contains', token),
             orderBy('fullName'),
             limit(SEARCH_LIMIT)
