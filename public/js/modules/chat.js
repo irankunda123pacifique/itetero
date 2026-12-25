@@ -1238,9 +1238,7 @@ export class ChatManager {
 
     return `
       <article class="message ${isOwn ? 'own' : ''} ${message.edited ? 'edited' : ''}" data-message-id="${this.escapeHtml(message.id)}" data-sender-id="${this.escapeHtml(message.senderId || '')}" data-sender-name="${this.escapeHtml(message.senderName || '')}" data-message-type="${this.escapeHtml(message.messageType || 'text')}" data-created-at="${createdMillis}">
-        ${!isOwn ? `<div class="message-avatar">${senderPhoto
-          ? `<img src="${this.escapeHtml(senderPhoto)}" alt="" class="message-avatar-img" loading="lazy">`
-          : this.escapeHtml(message.senderName?.charAt(0) || '?')}</div>` : ''}
+        ${!isOwn ? `<div class="message-avatar" aria-label="${this.escapeHtml(message.senderName || 'Message author')}">${senderPhoto ? `<img src="${this.escapeHtml(senderPhoto)}" alt="" class="message-avatar-img" loading="lazy">` : this.escapeHtml(message.senderName?.charAt(0) || '?')}</div>` : ''}
         <div class="message-content">
           <div class="message-header">
             ${!isOwn ? `<span class="message-sender">${this.escapeHtml(message.senderName || 'Unknown')}</span>` : ''}
@@ -1271,6 +1269,7 @@ export class ChatManager {
           </div>`}
         </div>
         ${statusHtml}
+        ${isOwn ? `<div class="message-avatar message-avatar-own" aria-label="You">${senderPhoto ? `<img src="${this.escapeHtml(senderPhoto)}" alt="" class="message-avatar-img" loading="lazy">` : this.escapeHtml(userData?.fullName?.charAt(0) || '?')}</div>` : ''}
       </article>
     `;
   }
