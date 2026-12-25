@@ -16,7 +16,7 @@ import {
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { fetchVisibleAnnouncements } from '../utils/announcements-query.js?v=46';
-import { renderSlogansSection } from './slogans.js?v=46';
+import { renderSlogansSection } from './slogans.js?v=60';
 import { usernamePromptHtml } from '../utils/username.js?v=46';
 
 export class AdminDashboard {
