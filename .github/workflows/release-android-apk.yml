@@ -2,6 +2,10 @@ name: Release ITETERO Android APK
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/release-android-apk.yml'
+      - 'android/**'
 
 permissions:
   contents: write
