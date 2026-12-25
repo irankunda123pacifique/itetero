@@ -2,9 +2,6 @@
    Dashboard Manager - Factory for role-based dashboards
    ========================================================================== */
 
-import { MemberDashboard } from './MemberDashboard.js?v=60';
-import { AdminDashboard } from './AdminDashboard.js?v=60';
-import { SuperAdminDashboard } from './SuperAdminDashboard.js?v=60';
 import { SlogansManager } from './slogans.js?v=60';
 
 export class DashboardManager {
@@ -21,22 +18,23 @@ export class DashboardManager {
 
     // Determine which dashboard to use based on role
     const role = userData.role || 'member';
-    this.currentDashboard = this.createDashboard(role);
+    this.currentDashboard = await this.createDashboard(role);
 
     return await this.currentDashboard.getContent();
   }
 
-  createDashboard(role) {
-    switch (role) {
-      case 'super_admin':
-        return new SuperAdminDashboard(this.db, this.storage);
-      case 'itetero_admin':
-      case 'subfamily_leader':
-      case 'committee_member':
-        return new AdminDashboard(this.db, this.storage);
-      default:
-        return new MemberDashboard(this.db, this.storage);
+  async createDashboard(role) {
+    // Load only the dashboard required by this account's role.
+    if (role === 'super_admin') {
+      const { SuperAdminDashboard } = await import('./SuperAdminDashboard.js?v=61');
+      return new SuperAdminDashboard(this.db, this.storage);
     }
+    if (['itetero_admin', 'subfamily_leader', 'committee_member'].includes(role)) {
+      const { AdminDashboard } = await import('./AdminDashboard.js?v=61');
+      return new AdminDashboard(this.db, this.storage);
+    }
+    const { MemberDashboard } = await import('./MemberDashboard.js?v=61');
+    return new MemberDashboard(this.db, this.storage);
   }
 
   async init() {
@@ -44,7 +42,7 @@ export class DashboardManager {
     if (!userData) return;
 
     const role = userData.role || 'member';
-    this.currentDashboard = this.createDashboard(role);
+    this.currentDashboard = await this.createDashboard(role);
   }
 
   getLoadingState() {
