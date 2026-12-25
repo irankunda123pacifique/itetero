@@ -326,7 +326,7 @@ export class GalleryManager {
         </div>
         <div class="media-caption">
           <p>${first.caption ? this.escapeHtml(first.caption) : ''}</p>
-          <span class="media-meta">${this.escapeHtml(first.uploaderName || '')} • ${this.formatRelativeTime(first.createdAt)}</span>
+          <span class="media-meta">${this.escapeHtml(first.uploaderName || 'ITETERO member')} • ${this.formatRelativeTime(first.createdAt)}</span>
         </div>
       </div>
     `;
@@ -361,7 +361,7 @@ export class GalleryManager {
         </div>
         <div class="media-caption">
           <p>${this.escapeHtml(item.caption || '')}</p>
-          <span class="media-meta">${this.escapeHtml(item.uploaderName || '')} • ${this.formatRelativeTime(item.createdAt)}</span>
+          <span class="media-meta">${this.escapeHtml(item.uploaderName || 'ITETERO member')} • ${this.formatRelativeTime(item.createdAt)}</span>
         </div>
       </div>
     `;
@@ -530,7 +530,7 @@ export class GalleryManager {
           caption,
           subfamily,
           uploadedBy: userData.id,
-          uploaderName: userData.fullName,
+          uploaderName: userData.username || userData.userName || userData.handle || 'member',
           storagePath: file.type.startsWith('image/') ? '' : storagePath,
           ...(postId ? { postId, postIndex: uploaded, postSize: files.length } : {}),
           createdAt: serverTimestamp()
@@ -672,7 +672,7 @@ export class GalleryManager {
       <div class="media-info">
         ${media.caption ? `<p>${this.escapeHtml(media.caption)}</p>` : ''}
         <div class="media-viewer-meta">
-          <span class="media-meta">${this.escapeHtml(media.uploaderName || '')} • ${this.formatRelativeTime(media.createdAt)}</span>
+          <span class="media-meta">${this.escapeHtml(media.uploaderName || 'ITETERO member')} • ${this.formatRelativeTime(media.createdAt)}</span>
           ${this.renderLikeButton(media)}
         </div>
       </div>
