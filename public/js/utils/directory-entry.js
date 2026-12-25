@@ -36,7 +36,6 @@ export function buildDirectoryEntry(userData) {
   return {
     fullName,
     familyName,
-    username: String(userData?.username || '').trim().toLowerCase(),
     school: String(userData?.school || '').trim(),
     subfamily: userData?.subfamily || '',
     subfamilyId: userData?.subfamily === 'none' || !userData?.subfamily ? null : userData.subfamily,
