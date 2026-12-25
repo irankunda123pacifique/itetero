@@ -1,3 +1,25 @@
+
+function initHeaderSloganRotator() {
+  const slogan = document.querySelector('.header-family-slogan');
+  const text = document.getElementById('header-slogan-text');
+  if (!slogan || !text || slogan.dataset.rotatorReady === 'true') return;
+  slogan.dataset.rotatorReady = 'true';
+  const messages = [
+    'Imbere heza',
+    'Urukundo ni ibanga ryacu',
+    'Umwe muri twe, ntawe dusiga inyuma'
+  ];
+  let current = 0;
+  window.setInterval(() => {
+    current = (current + 1) % messages.length;
+    slogan.classList.add('is-changing');
+    window.setTimeout(() => {
+      text.textContent = messages[current];
+      slogan.classList.remove('is-changing');
+    }, 260);
+  }, 4200);
+}
+
 /* ==========================================================================
    ITETERO - Main Application Entry Point
    ========================================================================== */
@@ -140,6 +162,7 @@ App.updateUserChrome = updateUserChrome;
 // Initialize application
 async function initApp() {
   if (App.initialized) return;
+  initHeaderSloganRotator();
 
   try {
     const loadingScreen = document.getElementById('loading-screen');
