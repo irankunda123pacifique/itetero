@@ -348,12 +348,12 @@ export class DirectoryManager {
     await Promise.all(this.allowedVisibilities().map(async visibility => {
       if (this.exhausted[visibility]) return;
 
-      const runVisibilityQuery = async (withFilter) => {
+      const runVisibilityQuery = async (withFilter, ordered = true) => {
         const constraints = [
           where('profileVisibility', '==', visibility),
           where('directoryVisible', '==', true),
           ...(withFilter ? buildFilterConstraints() : []),
-          orderBy('fullName'),
+          ...(ordered ? [orderBy('fullName')] : []),
           limit(PAGE_SIZE + 1)
         ];
         if (this.cursors[visibility]) constraints.push(startAfter(this.cursors[visibility]));
@@ -364,11 +364,14 @@ export class DirectoryManager {
       try {
         snapshot = await runVisibilityQuery(true);
       } catch (error) {
-        if (error.code === 'failed-precondition' && this.filter !== 'all') {
-          // Graceful fallback if subfamily index is not yet deployed.
-          snapshot = await runVisibilityQuery(false);
-        } else {
-          throw error;
+        if (error.code !== 'failed-precondition') throw error;
+        // Avoid hiding the entire directory when an optional composite index
+        // has not finished deploying. Firestore still enforces visibility rules.
+        try {
+          snapshot = await runVisibilityQuery(true, false);
+        } catch (fallbackError) {
+          if (this.filter === 'all' || fallbackError.code !== 'failed-precondition') throw fallbackError;
+          snapshot = await runVisibilityQuery(false, false);
         }
       }
 
@@ -427,7 +430,7 @@ export class DirectoryManager {
     // token so "aline family" does not return every "aline".
     if (tokens.length > 1 || primary !== tokens.join(' ')) {
       this.members = this.members.filter(member => {
-        const haystack = `${member.fullName || ''} ${member.familyName || ''} ${member.username || ''} ${member.roleInFamily || '' ${member.school || ''} ${member.subfamily || ''}`.toLowerCase();
+        const haystack = `${member.fullName || ''} ${member.familyName || ''} ${member.username || ''} ${member.roleInFamily || ''} ${member.school || ''} ${member.subfamily || ''}`.toLowerCase();
         return tokens.every(token => haystack.includes(token));
       });
       this.seen = new Set(this.members.map(member => member.id));
@@ -455,7 +458,7 @@ export class DirectoryManager {
         if (this.roleFilter !== 'all' && member.familyRole !== this.roleFilter) return false;
 
         if (!tokens.length) return true;
-        const haystack = `${member.fullName || ''} ${member.familyName || ''} ${member.roleInFamily || ''} ${member.school || ''} ${member.subfamily || ''}`.toLowerCase();
+        const haystack = `${member.fullName || ''} ${member.familyName || ''} ${member.username || ''} ${member.roleInFamily || ''} ${member.school || ''} ${member.subfamily || ''}`.toLowerCase();
         return tokens.every(token => haystack.includes(token));
       })
       .sort((a, b) => (a.fullName || '').localeCompare(b.fullName || ''));
