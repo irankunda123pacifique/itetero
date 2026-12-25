@@ -109,7 +109,8 @@ service cloud.firestore {
         (conversation.type == 'whole_family') ||
         (conversation.type == 'subfamily' && getCurrentUserData().subfamily == conversation.subfamilyId) ||
         (conversation.type == 'committee' && isCommitteeMember()) ||
-        (conversation.type == 'private' && request.auth.uid in conversation.get('participants', []))
+        (conversation.type == 'private' && request.auth.uid in conversation.get('participants', [])) ||
+        (conversation.type == 'group' && request.auth.uid in conversation.get('participants', []))
       );
     }
 
@@ -430,7 +431,9 @@ service cloud.firestore {
         (resource.data.type == 'whole_family') ||
         (resource.data.type == 'subfamily' && getCurrentUserData().subfamily == resource.data.subfamilyId) ||
         (resource.data.type == 'private' && request.auth.uid in resource.data.get('participants', [])) ||
-        (resource.data.type == 'committee' && isCommitteeMember())
+        (resource.data.type == 'group' && request.auth.uid in resource.data.get('participants', [])) ||
+        (resource.data.type == 'committee' && isCommitteeMember()) ||
+        (resource.data.type == 'group' && request.auth.uid == resource.data.get('createdBy', '') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','participants','participantNames','participantPhotos','photoURL','updatedAt']) && request.resource.data.participants is list && request.resource.data.participants.hasAll([request.auth.uid]) && request.resource.data.participants.size() >= 2 && request.resource.data.participants.size() <= 50)
       );
 
       // Default chats use deterministic IDs so any active member can
@@ -447,6 +450,16 @@ service cloud.firestore {
           request.resource.data.type == 'private' &&
           request.resource.data.participants.hasAll([request.auth.uid]) &&
           request.resource.data.participants.size() == 2
+        ) ||
+        (
+          request.resource.data.type == 'group' &&
+          request.resource.data.participants.hasAll([request.auth.uid]) &&
+          request.resource.data.participants.size() >= 3 &&
+          request.resource.data.participants.size() <= 50 &&
+          request.resource.data.createdBy == request.auth.uid &&
+          request.resource.data.name is string &&
+          request.resource.data.name.size() >= 1 &&
+          request.resource.data.name.size() <= 60
         )
       );
 
@@ -467,7 +480,8 @@ service cloud.firestore {
       );
 
       allow delete: if isSuperAdmin() ||
-        (resource.data.type == 'private' && isConversationParticipant(conversationId));
+        (resource.data.type == 'private' && isConversationParticipant(conversationId)) ||
+        (resource.data.type == 'group' && request.auth.uid == resource.data.get('createdBy', ''));
     }
 
     // Messages subcollection
@@ -553,6 +567,7 @@ service cloud.firestore {
       allow read: if isActive() && canAccessConversation(conversationId);
       allow write: if isSignedIn() && (
         (conversationData(conversationId).type == 'private' && participantId == request.auth.uid) ||
+        (conversationData(conversationId).type == 'group' && isConversationParticipant(conversationId) && participantId == request.auth.uid) ||
         (conversationData(conversationId).type in ['subfamily', 'committee'] && isAdmin())
       );
     }

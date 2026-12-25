@@ -563,8 +563,9 @@ export class ChatManager {
     }
 
     const groups = [
-      { id: 'family', title: 'ITETERO Family', items: visible.filter(conv => conv.type !== 'private') },
-      { id: 'private', title: 'Family Members', items: visible.filter(conv => conv.type === 'private') }
+      { id: 'family', title: 'ITETERO Family', items: visible.filter(conv => ['whole_family', 'subfamily', 'committee'].includes(conv.type)) },
+      { id: 'groups', title: 'Group chats', items: visible.filter(conv => conv.type === 'group') },
+      { id: 'private', title: 'Private messages', items: visible.filter(conv => conv.type === 'private') }
     ].filter(group => group.items.length);
 
     container.innerHTML = groups.map(group => `
@@ -623,8 +624,7 @@ export class ChatManager {
       query(
         collection(this.db, 'conversations'),
         where('participants', 'array-contains', userData.id),
-        where('type', '==', 'private'),
-        limit(30)
+        limit(80)
       ),
       snapshot => {
         snapshot.docChanges().forEach(change => {
@@ -680,6 +680,13 @@ export class ChatManager {
         avatarBg = 'var(--ingenzi-bg)';
         avatarColor = 'var(--ingenzi-light)';
         break;
+      case 'group': {
+        title = conv.name || 'Group chat'; avatar = '👥';
+        avatarUrl = conv.photoURL || conv.groupPhoto || '';
+        subtitle = `${(conv.participants || []).length} members • Group chat`;
+        avatarBg = 'var(--accent-gold-bg)'; avatarColor = 'var(--accent-gold)';
+        break;
+      }
       case 'private': {
         const otherId = (conv.participants || []).find(id => id !== userData.id);
         const otherMember = this.membersById.get(otherId);
@@ -1061,6 +1068,7 @@ export class ChatManager {
       if (data.type === 'subfamily') title = this.formatSubfamily(data.subfamilyId);
       if (data.type === 'whole_family') title = 'ITETERO Family';
       if (data.type === 'committee') title = 'Committee';
+      if (data.type === 'group') title = data.name || 'Group chat';
       if (data.type === 'private') {
         const otherId = (data.participants || []).find(id => id !== window.App?.userData?.id);
         title = data.participantNames?.[otherId] || data.name || 'Private Chat';
@@ -1071,6 +1079,7 @@ export class ChatManager {
     if (subtitleEl) {
       let subtitle = '';
       if (data.type === 'private') subtitle = 'Private conversation';
+      else if (data.type === 'group') subtitle = `${(data.participants || []).length} members • Group chat`;
       else if (data.type === 'subfamily') subtitle = `${this.formatSubfamily(data.subfamilyId)} subfamily chat`;
       else if (data.type === 'committee') subtitle = 'Committee members only';
       else if (data.type === 'whole_family') subtitle = 'Whole family chat';
@@ -1084,7 +1093,7 @@ export class ChatManager {
       const otherMember = otherId ? this.membersById.get(otherId) : null;
       const photo = data.type === 'private'
         ? (data.participantPhotos?.[otherId] || otherMember?.profilePicture || '')
-        : '';
+        : (data.type === 'group' ? (data.photoURL || data.groupPhoto || '') : '');
 
       if (photo) {
         avatarEl.innerHTML = `<img src="${this.escapeHtml(photo)}" alt="" class="chat-header-avatar-img">`;
@@ -1092,7 +1101,7 @@ export class ChatManager {
         avatarEl.textContent = '';
         if (data.type === 'subfamily') avatarEl.textContent = this.getSubfamilyIcon(data.subfamilyId);
         else if (data.type === 'whole_family') avatarEl.textContent = '👨‍👩‍👧‍👦';
-        else if (data.type === 'committee') avatarEl.textContent = '👥';
+        else if (data.type === 'committee' || data.type === 'group') avatarEl.textContent = '👥';
         else if (data.type === 'private') {
           avatarEl.textContent = this.getInitials(data.participantNames?.[otherId] || 'Private');
         } else avatarEl.textContent = '💬';
@@ -1986,83 +1995,41 @@ export class ChatManager {
   }
 
   async showMemberPicker() {
-    const userData = window.App?.userData;
-    const modal = window.App?.managers.modal;
-    if (!userData?.id || !modal) return;
+    const user=window.App?.userData, modal=window.App?.managers.modal;
+    if(!user?.id||!modal)return;
+    let members=[];
+    try{members=(await this.loadMembersForSearch()).filter(m=>m.id!==user.id&&m.fullName).sort((a,b)=>a.fullName.localeCompare(b.fullName));}
+    catch(error){console.error(error);window.App?.managers.toast?.error('Could not load family members');return;}
+    modal.open(`<div class="new-chat-picker">
+      <div class="new-chat-mode"><button type="button" class="btn btn-secondary btn-sm" id="new-group-mode">Create group</button><span class="form-hint" id="new-chat-mode-hint">Choose a member to start a private chat.</span></div>
+      <input type="search" class="search-input new-chat-search" id="new-chat-search" placeholder="Search members...">
+      <input type="text" class="form-input new-group-name" id="new-group-name" maxlength="60" placeholder="Group name" hidden>
+      <div class="new-chat-list" id="new-chat-list"></div>
+      <div class="new-group-footer" id="new-group-footer" hidden><span id="new-group-selected">0 members selected</span><button type="button" class="btn btn-accent" id="create-group-btn" disabled>Create group</button></div>
+    </div>`,{title:'New message'});
+    const root=modal.currentModal,list=root?.querySelector('#new-chat-list'),search=root?.querySelector('#new-chat-search');
+    const modeBtn=root?.querySelector('#new-group-mode'),name=root?.querySelector('#new-group-name'),footer=root?.querySelector('#new-group-footer'),count=root?.querySelector('#new-group-selected'),create=root?.querySelector('#create-group-btn'),hint=root?.querySelector('#new-chat-mode-hint');
+    if(!list)return;
+    let groupMode=false,term='',timer;const selected=new Set();
+    const sync=()=>{count.textContent=`${selected.size} members selected`;create.disabled=selected.size<2||!name.value.trim();list.querySelectorAll('[data-chat-uid]').forEach(row=>{const yes=selected.has(row.dataset.chatUid);row.classList.toggle('is-selected',yes);const box=row.querySelector('input');if(box)box.checked=yes;});};
+    const draw=items=>{list.innerHTML=items.length?items.map(m=>`<button type="button" class="new-chat-item ${selected.has(m.id)?'is-selected':''}" data-chat-uid="${this.escapeHtml(m.id)}">${groupMode?`<input type="checkbox" tabindex="-1" ${selected.has(m.id)?'checked':''}>`:''}<span class="new-chat-avatar">${this.escapeHtml(this.getInitials(m.fullName))}</span><span class="new-chat-info"><span class="new-chat-name">${this.escapeHtml(m.fullName)}</span><span class="new-chat-meta">${this.escapeHtml([this.formatSubfamily(m.subfamily),m.school].filter(Boolean).join(' • '))}</span></span></button>`).join(''):'<div class="new-chat-empty">No family members match your search.</div>';};
+    const render=async value=>{term=value;const q=value.toLowerCase();if(q.length>=2){const found=await this.searchDirectoryMembers(q,30);if(term.toLowerCase()===q)draw(found);}else draw(members.filter(m=>!q||[m.fullName,m.familyName,m.school].filter(Boolean).join(' ').toLowerCase().includes(q)));};
+    modeBtn.addEventListener('click',()=>{groupMode=!groupMode;selected.clear();modeBtn.textContent=groupMode?'Cancel group':'Create group';name.hidden=!groupMode;footer.hidden=!groupMode;hint.textContent=groupMode?'Select at least two members for your group.':'Choose a member to start a private chat.';render(search.value.trim());sync();});
+    name.addEventListener('input',sync);search.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>render(search.value.trim()),180);});
+    list.addEventListener('click',async event=>{const row=event.target.closest('[data-chat-uid]');if(!row)return;const member=this.membersById.get(row.dataset.chatUid)||members.find(m=>m.id===row.dataset.chatUid);if(!member)return;if(groupMode){selected.has(member.id)?selected.delete(member.id):selected.add(member.id);sync();}else{modal.close();await this.startPrivateChat(member);}});
+    create.addEventListener('click',async()=>{if(selected.size<2||!name.value.trim())return;const chosen=[...selected].map(id=>this.membersById.get(id)||members.find(m=>m.id===id)).filter(Boolean);modal.close();await this.startGroupChat(chosen,name.value.trim());});
+    render('');
+  }
 
-    let members = [];
-    try {
-      members = (await this.loadMembersForSearch())
-        .filter(member => member.id !== userData.id && member.fullName)
-        .sort((a, b) => a.fullName.localeCompare(b.fullName));
-    } catch (error) {
-      console.error('Error loading members for chat:', error);
-      window.App?.managers.toast?.error('Could not load family members');
-      return;
-    }
-
-    modal.open(`
-      <div class="new-chat-picker">
-        <input type="search" class="search-input new-chat-search" id="new-chat-search" placeholder="Search members..." aria-label="Search members">
-        <div class="new-chat-list" id="new-chat-list"></div>
-      </div>
-    `, { title: 'New Message' });
-
-    const modalEl = modal.currentModal;
-    const list = modalEl?.querySelector('#new-chat-list');
-    const search = modalEl?.querySelector('#new-chat-search');
-    if (!list) return;
-
-    let pickerTerm = '';
-    let pickerTimer = null;
-
-    const renderList = (visible, hasSource) => {
-      if (!visible.length) {
-        list.innerHTML = `<div class="new-chat-empty">${hasSource ? 'No members match your search' : 'No family members found yet'}</div>`;
-        return;
-      }
-
-      list.innerHTML = visible.map(member => `
-        <button type="button" class="new-chat-item" data-chat-uid="${member.id}">
-          <span class="new-chat-avatar">${this.getInitials(member.fullName)}</span>
-          <span class="new-chat-info">
-            <span class="new-chat-name">${this.escapeHtml(member.fullName)}</span>
-            <span class="new-chat-meta">${this.escapeHtml([this.formatSubfamily(member.subfamily), member.school].filter(Boolean).join(' • '))}</span>
-          </span>
-        </button>
-      `).join('');
-    };
-
-    const render = async (term = '') => {
-      pickerTerm = term;
-      const needle = term.toLowerCase();
-      if (needle.length >= 2) {
-        const remote = await this.searchDirectoryMembers(needle, 20);
-        if (pickerTerm.toLowerCase() !== needle) return;
-        renderList(remote, true);
-        return;
-      }
-      const visible = members.filter(member => {
-        if (!needle) return true;
-        const haystack = [member.fullName, member.familyName, member.school].filter(Boolean).join(' ').toLowerCase();
-        return haystack.includes(needle);
-      });
-      renderList(visible, members.length > 0);
-    };
-
-    render();
-    search?.addEventListener('input', () => {
-      clearTimeout(pickerTimer);
-      pickerTimer = setTimeout(() => render(search.value.trim()), 180);
-    });
-    list.addEventListener('click', async (event) => {
-      const item = event.target.closest('[data-chat-uid]');
-      if (!item) return;
-      const member = this.membersById.get(item.dataset.chatUid) || members.find(entry => entry.id === item.dataset.chatUid);
-      if (!member) return;
-      modal.close();
-      await this.startPrivateChat(member);
-    });
+  async startGroupChat(chosen,groupName) {
+    const user=window.App?.userData;if(!user?.id||chosen.length<2)return null;
+    const participants=[...new Set([user.id,...chosen.map(m=>m.id)])].sort();
+    const participantNames={[user.id]:user.fullName||'Member'},participantPhotos={[user.id]:user.profilePicture||''};
+    chosen.forEach(m=>{participantNames[m.id]=m.fullName||'Member';participantPhotos[m.id]=m.profilePicture||'';});
+    const ref=doc(collection(this.db,'conversations'));
+    try{await setDoc(ref,{type:'group',name:groupName.slice(0,60),participants,participantNames,participantPhotos,createdBy:user.id,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+      const conv={id:ref.id,type:'group',name:groupName,participants,participantNames,participantPhotos};this.conversationCache.set(ref.id,conv);this.renderFromCache();await this.openConversation(ref.id);return ref.id;
+    }catch(error){console.error('Error creating group chat:',error);window.App?.managers.toast?.error('Could not create group chat. Please try again.');return null;}
   }
 
   async startPrivateChat(member) {
@@ -2347,15 +2314,17 @@ export class ChatManager {
         whole_family: 'Whole family chat',
         subfamily: `${this.formatSubfamily(data.subfamilyId)} subfamily chat`,
         committee: 'Committee members only',
-        private: 'Private conversation'
+        private: 'Private conversation',
+        group: 'Group conversation'
       };
 
       let title = data.name || typeLabels[data.type] || 'Conversation';
       if (data.type === 'whole_family') title = 'ITETERO Family';
       if (data.type === 'subfamily') title = this.formatSubfamily(data.subfamilyId);
       if (data.type === 'committee') title = 'Committee';
+      if (data.type === 'group') title = data.name || 'Group chat';
 
-      const participantsHtml = data.type === 'private'
+      const participantsHtml = ['private', 'group'].includes(data.type)
         ? (data.participants || []).map(id => {
             const member = this.membersById.get(id);
             const name = data.participantNames?.[id] || member?.fullName || 'Member';

@@ -9,6 +9,7 @@ let deferredPrompt = null;
 let initialized = false;
 let updateRegistration = null;
 let updateOffered = false;
+window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); deferredPrompt = event; if (initialized) updateInstallButtons(); });
 
 export function isStandalone() {
   return window.matchMedia('(display-mode: standalone)').matches ||
@@ -117,10 +118,11 @@ export function showInstallGuide() {
     <p class="form-hint">Installed ITETERO opens full screen and keeps the latest version automatically.</p>
   </div>`;
 
-  if (modal?.open) {
-    modal.open(html, { title: 'Install ITETERO' });
-  } else {
-    toast('info', 'Use your browser menu and choose "Install app" or "Add to Home screen".');
+  if (modal?.open) modal.open(html, { title: 'Install ITETERO' });
+  else {
+    const overlay=document.createElement('div');overlay.className='install-fallback-overlay';
+    overlay.innerHTML=`<section role="dialog" aria-modal="true"><button type="button" class="install-fallback-close">×</button><h3>Install ITETERO</h3>${html}<button type="button" class="btn btn-accent install-fallback-done">Close</button></section>`;
+    document.body.appendChild(overlay);const close=()=>overlay.remove();overlay.querySelectorAll('.install-fallback-close,.install-fallback-done').forEach(b=>b.addEventListener('click',close));overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
   }
 }
 
@@ -280,12 +282,6 @@ export function initInstallPrompt() {
     launcher.innerHTML = '<span aria-hidden="true">↓</span><span data-install-label>Install ITETERO</span>';
     document.body.appendChild(launcher);
   }
-
-  window.addEventListener('beforeinstallprompt', event => {
-    event.preventDefault();
-    deferredPrompt = event;
-    updateInstallButtons();
-  });
 
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;

@@ -9,7 +9,7 @@ import { ThemeManager } from './modules/theme.js?v=47';
 import { Toast } from './utils/toast.js?v=47';
 import { Modal } from './utils/modal.js?v=47';
 import { LanguageManager, initI18n, i18n } from './utils/i18n.js?v=47';
-import { initInstallPrompt, initAppUpdates, initOfflineStatus } from './utils/install.js?v=49';
+import { initInstallPrompt, initAppUpdates, initOfflineStatus } from './utils/install.js?v=51';
 
 // Global app state
 const App = {
@@ -27,7 +27,7 @@ const MANAGER_LOADERS = {
     return new DashboardManager(db, null);
   },
   chat: async () => {
-    const { ChatManager } = await import('./modules/chat.js?v=48');
+    const { ChatManager } = await import('./modules/chat.js?v=51');
     return new ChatManager(db, null);
   },
   notifications: async () => {
