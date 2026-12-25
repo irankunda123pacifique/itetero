@@ -55,7 +55,7 @@ export function buildDirectoryEntry(userData) {
     directoryVisible,
     status: userData?.status || '',
     searchName: fullName.toLowerCase(),
-    searchTokens: normalizeTokens(`${fullName} ${familyName} ${userData?.username || ''} ${userData?.roleInFamily || '' ${userData?.school || ''} ${userData?.subfamily || ''}`),
+    searchTokens: normalizeTokens(`${fullName} ${familyName} ${userData?.username || ''} ${userData?.roleInFamily || ''} ${userData?.school || ''} ${userData?.subfamily || ''}`),
     updatedAt: serverTimestamp()
   };
 }
