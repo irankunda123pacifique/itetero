@@ -6907,3 +6907,57 @@ textarea:focus-visible,
     bottom: calc(env(safe-area-inset-bottom, 0px) + 76px);
   }
 }
+
+
+/* Touch screens have no hover state: keep message actions available so
+   members can reply, react, edit, and delete from Android/iPhone. */
+@media (hover: none), (pointer: coarse) {
+  .message-actions {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+}
+
+/* Persistent install entry point, including the sign-in screen. */
+.install-floating-cta {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 1200;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 999px;
+  background: #171717;
+  color: #fff;
+  box-shadow: 0 8px 28px rgba(0,0,0,.28);
+  font: 600 13px/1 system-ui, sans-serif;
+  letter-spacing: .01em;
+  cursor: pointer;
+}
+.install-floating-cta > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.16);
+  font-size: 17px;
+}
+.install-floating-cta.is-installed {
+  opacity: .78;
+  cursor: default;
+}
+@media (max-width: 480px) {
+  .install-floating-cta {
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    min-height: 42px;
+    padding: 0 14px;
+  }
+}

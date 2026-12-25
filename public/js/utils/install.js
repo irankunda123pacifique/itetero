@@ -270,6 +270,17 @@ export function initInstallPrompt() {
   if (initialized) return;
   initialized = true;
 
+  // Keep installation discoverable on phones, including before sign-in.
+  if (!document.querySelector('[data-install-app].install-floating-cta')) {
+    const launcher = document.createElement('button');
+    launcher.type = 'button';
+    launcher.className = 'install-floating-cta';
+    launcher.setAttribute('data-install-app', '');
+    launcher.setAttribute('aria-label', 'Install ITETERO app');
+    launcher.innerHTML = '<span aria-hidden="true">↓</span><span data-install-label>Install ITETERO</span>';
+    document.body.appendChild(launcher);
+  }
+
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
     deferredPrompt = event;
