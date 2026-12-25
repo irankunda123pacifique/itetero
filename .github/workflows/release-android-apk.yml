@@ -36,7 +36,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          KEYSTORE_FILE="$RUNNER_TEMP/itetero-release.jks"
+          KEYSTORE_FILE="$RUNNER_TEMP/itetero-release.p12"
           mkdir -p "$RUNNER_TEMP/itetero-signing-setup"
 
           KEY_VALID=false
@@ -58,17 +58,16 @@ jobs:
             } >> "$GITHUB_ENV"
             echo "generated=false" >> "$GITHUB_OUTPUT"
           else
-            echo "The saved signing key is missing or invalid. Creating a new persistent key for this first release."
+            echo "Creating a new Android signing key in PKCS12 format."
             STORE_PASSWORD="$(openssl rand -hex 24)"
             KEY_PASSWORD="$STORE_PASSWORD"
             KEY_ALIAS="itetero-release"
 
             keytool -genkeypair -noprompt -v \
-              -keystore "$KEYSTORE_FILE" -storetype JKS \
+              -keystore "$KEYSTORE_FILE" -storetype PKCS12 \
               -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" \
               -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=ITETERO FAMILY, OU=Mobile, O=ITETERO, L=Kigali, ST=Kigali, C=RW" \
-              >/dev/null 2>&1
+              -dname "CN=ITETERO FAMILY, OU=Mobile, O=ITETERO, L=Kigali, ST=Kigali, C=RW"
 
             base64 -w 0 "$KEYSTORE_FILE" > "$RUNNER_TEMP/itetero-signing-setup/keystore.base64"
             {
