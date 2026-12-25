@@ -59,6 +59,7 @@ jobs:
             echo "generated=false" >> "$GITHUB_OUTPUT"
           else
             echo "Creating a new Android signing key in PKCS12 format."
+            rm -f "$KEYSTORE_FILE"
             STORE_PASSWORD="$(openssl rand -hex 24)"
             KEY_PASSWORD="$STORE_PASSWORD"
             KEY_ALIAS="itetero-release"
