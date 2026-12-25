@@ -185,6 +185,14 @@ async function initApp() {
             App.managers.auth.cacheUserData?.(App.managers.auth.userData);
           }
 
+          // Download the dashboard shell while the user profile is being
+          // resolved, so the first page does not wait for two network tasks
+          // one after the other. The role-specific dashboard stays lazy-loaded.
+          const dashboardWarmup = ensureManager('dashboard').catch(error => {
+            console.warn('Dashboard preload will retry during navigation:', error);
+            return null;
+          });
+
           await App.managers.auth.loadUserData(user.uid);
           App.userData = App.managers.auth.userData;
 
