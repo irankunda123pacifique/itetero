@@ -290,12 +290,12 @@ service cloud.firestore {
       allow list: if isApprovedMember() && (
         isAdmin() ||
         (
-          resource.data.get('status', '') == 'approved' &&
+          resource.data.get('directoryVisible', false) == true &&
           resource.data.get('profileVisibility', 'public') == 'public'
         ) ||
         (
           isCommitteeMember() &&
-          resource.data.get('status', '') == 'approved' &&
+          resource.data.get('directoryVisible', false) == true &&
           resource.data.get('profileVisibility', 'public') == 'committee'
         )
       );
@@ -304,7 +304,7 @@ service cloud.firestore {
         (memberId == request.auth.uid && isActive()) || isAdmin()
       ) && (isAdmin() || request.resource.data.keys().hasAny(['fullName'])) &&
       request.resource.data.keys().hasOnly([
-        'fullName', 'familyName', 'username', 'school', 'subfamily', 'subfamilyId', 'roleInFamily',
+        'fullName', 'familyName', 'school', 'subfamily', 'subfamilyId', 'roleInFamily',
         'familyRole', 'roleStatus', 'committeeStatus', 'isCommitteeMember',
         'committeeMember', 'committeePosition', 'profilePicture',
         'email', 'phone', 'bio', 'joinedAt', 'profileVisibility',
