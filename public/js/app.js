@@ -4,7 +4,7 @@
    ========================================================================== */
 
 import { auth, db, getStorageInstance, getMessagingInstance } from './firebase-config.js?v=47';
-import { AuthManager } from './modules/auth.js?v=48';
+import { AuthManager } from './modules/auth.js?v=49';
 import { NavigationManager } from './modules/navigation.js?v=47';
 import { ThemeManager } from './modules/theme.js?v=47';
 import { Toast } from './utils/toast.js?v=47';
