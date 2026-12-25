@@ -161,7 +161,7 @@
   --z-tooltip: 700;
 
   /* Layout */
-  --header-height: 72px;
+  --header-height: 96px;
   --bottom-nav-height: 80px;
   --sidebar-width: 320px;
   --sidebar-collapsed: 80px;
@@ -1907,7 +1907,7 @@ p { color: var(--text-secondary); }
 
 @media (max-width: 768px) {
   :root {
-    --header-height: 64px;
+    --header-height: 88px;
     --bottom-nav-height: 72px;
     --container-padding: 16px;
   }
@@ -6979,29 +6979,52 @@ textarea:focus-visible,
 }
 
 
-/* ITETERO family slogan beneath the main header */
+
+/* Compact second-row family slogan, centered below the logo and header controls. */
+.top-navbar {
+  height: var(--header-height);
+  flex-wrap: wrap;
+  align-content: center;
+  row-gap: 0;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
 .header-family-slogan {
+  order: 4;
+  flex: 0 0 100%;
+  width: 100%;
+  min-height: 23px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 27px;
-  padding: 3px 16px 5px;
-  color: var(--text-tertiary);
-  background: var(--bg-primary);
-  border-bottom: 1px solid var(--border-primary);
+  gap: 10px;
+  padding: 1px 12px 3px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 0;
   font-size: 11px;
-  font-weight: var(--font-medium);
-  letter-spacing: 0.13em;
-  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
   text-align: center;
   text-transform: uppercase;
+  transition: opacity 260ms ease, transform 260ms ease;
 }
-.header-family-slogan span { color: var(--accent-gold); font-size: 13px; }
+.header-family-slogan.is-changing { opacity: 0; transform: translateY(4px); }
+.header-family-slogan .slogan-sparkle {
+  color: var(--accent-gold);
+  font-size: 10px;
+  text-shadow: 0 0 10px rgba(201,168,76,.35);
+}
 #main-app[data-current-page="dashboard"] .header-family-slogan { display: none; }
 @media (max-width: 768px) {
-  .header-family-slogan { min-height: 24px; padding: 2px 12px 4px; font-size: 10px; }
+  .top-navbar { padding-left: 12px; padding-right: 12px; }
+  .header-family-slogan { min-height: 21px; padding: 0 6px 2px; font-size: 9px; letter-spacing: .09em; gap: 7px; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .header-family-slogan { transition: none; }
+}
+
 /* Keep sender portraits round on both incoming and outgoing messages. */
 .message-avatar { overflow: hidden; border-radius: 50%; }
 .message-avatar-img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
