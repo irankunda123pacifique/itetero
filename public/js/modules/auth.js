@@ -36,7 +36,7 @@ import {
 
 import { emptyPermissions } from '../utils/permissions.js?v=46';
 import { getFamilyRole, defaultPermissionsForRole } from '../utils/roles.js?v=46';
-import { buildDirectoryEntry } from '../utils/directory-entry.js?v=46';
+import { buildDirectoryEntry } from '../utils/directory-entry.js?v=47';
 import { fileToCompressedDataUrl } from '../utils/image.js?v=46';
 import {
   normalizeUsername,
