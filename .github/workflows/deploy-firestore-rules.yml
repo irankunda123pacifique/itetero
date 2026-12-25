@@ -1,6 +1,12 @@
 name: Deploy ITETERO Firestore Rules
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'firestore.rules'
+      - '.github/workflows/deploy-firestore-rules.yml'
   workflow_dispatch:
 
 permissions:
