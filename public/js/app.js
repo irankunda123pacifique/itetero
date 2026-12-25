@@ -42,12 +42,12 @@ const MANAGER_LOADERS = {
     return new NotificationManager(messaging, db);
   },
   directory: async () => {
-    const { DirectoryManager } = await import('./modules/directory.js?v=50');
+    const { DirectoryManager } = await import('./modules/directory.js?v=51');
     return new DirectoryManager(db);
   },
   gallery: async () => {
     const [{ GalleryManager }, storage] = await Promise.all([
-      import('./modules/gallery.js?v=62'),
+      import('./modules/gallery.js?v=63'),
       getStorageInstance()
     ]);
     return new GalleryManager(db, storage);
