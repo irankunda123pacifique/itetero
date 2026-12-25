@@ -59,7 +59,7 @@ export class DirectoryManager {
           </div>
           <div class="directory-search-wrapper">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input type="search" id="directory-search" class="search-input" placeholder="Search by first name, surname, role or subfamily" aria-label="Search members" data-i18n-placeholder="search_directory" autocomplete="off">
+            <input type="search" id="directory-search" class="search-input" placeholder="Search real name, family name, role or subfamily" aria-label="Search by real name or family name" data-i18n-placeholder="search_directory" autocomplete="off">
             <button type="button" class="directory-search-clear hidden" id="directory-search-clear" aria-label="Clear search">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
@@ -436,6 +436,7 @@ export class DirectoryManager {
         </div>
         <div class="directory-card-body">
           <h3 class="directory-name">${this.escapeHtml(member.fullName || 'Member')}</h3>
+          ${member.familyName ? `<p class="directory-family">Family name: ${this.escapeHtml(member.familyName)}</p>` : ''}
           <p class="directory-role">${this.escapeHtml(role)}</p>
           <div class="directory-badges">
             <span class="subfamily-badge ${this.escapeHtml(member.subfamily || '')}">${this.escapeHtml(subfamily || 'No subfamily')}</span>
@@ -454,6 +455,8 @@ export class DirectoryManager {
     const role = familyRoleLabel(member.familyRole, member.roleInFamily || 'Member');
     const committee = member.committeeMember === true;
     const rows = [
+      ['Real name', member.fullName || 'Member'],
+      ['Family name', member.familyName || 'Not provided'],
       ['Role', role],
       ['Committee position', committee ? (member.committeePosition || 'Committee member') : 'Not a committee member'],
       ['Subfamily', this.formatSubfamily(member.subfamily) || 'No subfamily'],
@@ -476,6 +479,7 @@ export class DirectoryManager {
           <img src="${this.escapeHtml(picture)}" alt="${this.escapeHtml(member.fullName || 'Member')}" class="directory-profile-avatar">
           <div class="directory-profile-title">
             <h2>${this.escapeHtml(member.fullName || 'Member')}</h2>
+            ${member.familyName ? `<p class="directory-family">Family name: ${this.escapeHtml(member.familyName)}</p>` : ''}
             <p>${this.escapeHtml(role)}</p>
             <div class="directory-badges">
               <span class="subfamily-badge ${this.escapeHtml(member.subfamily || '')}">${this.escapeHtml(this.formatSubfamily(member.subfamily) || 'No subfamily')}</span>
