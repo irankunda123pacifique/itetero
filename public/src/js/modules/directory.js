@@ -206,7 +206,7 @@ export class DirectoryManager {
 
     // Administrators can bootstrap the directory from the users collection
     // when the projection has never been built (or is missing new fields).
-    if (!this.members.length && !this.searchTokens().length && this.isAdminUser()) {
+    if (!this.searchTokens().length && this.isAdminUser()) {
       await this.backfillDirectoryFromUsers();
     }
   }
@@ -233,7 +233,7 @@ export class DirectoryManager {
         entries.slice(i, i + 100).forEach(({ id, entry }) => {
           batch.set(doc(this.db, 'member_directory', id), entry, { merge: true });
         });
-        batch.commit().catch(error => console.warn('Directory backfill failed:', error));
+        await batch.commit();
       }
     } catch (error) {
       console.warn('Could not backfill the directory:', error);
