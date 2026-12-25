@@ -281,7 +281,9 @@ export class GalleryManager {
       .filter(uid => !this.usernameCache.has(uid));
     await Promise.all(missing.map(async uid => {
       try {
-        const profile = await getDoc(doc(this.db, 'users', uid));
+        // Member profiles are private; the safe public directory projection
+        // exposes only the chosen username for public directory entries.
+        const profile = await getDoc(doc(this.db, 'member_directory', uid));
         const username = profile.exists() ? profile.data().username : '';
         this.usernameCache.set(uid, typeof username === 'string' && username.trim() ? username.trim() : 'member');
       } catch (error) {
@@ -552,7 +554,7 @@ export class GalleryManager {
           caption,
           subfamily,
           uploadedBy: userData.id,
-          uploaderUsername: userData.username || 'member',
+          uploaderUsername: String(userData.username || '').trim().toLowerCase(),
           storagePath: file.type.startsWith('image/') ? '' : storagePath,
           ...(postId ? { postId, postIndex: uploaded, postSize: files.length } : {}),
           createdAt: serverTimestamp()
