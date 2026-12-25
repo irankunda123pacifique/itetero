@@ -1,58 +1,37 @@
 // ITETERO Service Worker
 // Provides offline support and caching for PWA
 
-const CACHE_NAME = 'itetero-v65';
+const CACHE_NAME = 'itetero-v66';
 const STATIC_CACHE = `${CACHE_NAME}-static`;
 const DYNAMIC_CACHE = `${CACHE_NAME}-dynamic`;
 const IMAGE_CACHE = `${CACHE_NAME}-images`;
 
 // Assets to cache on install
 const STATIC_ASSETS = [
-  '/js/utils/install.js',
-  '/js/utils/directory-entry.js',
   '/',
   '/index.html',
-  '/admin.html',
-  '/install.html',
   '/offline.html',
   '/manifest.json',
   '/src/css/main.css',
   '/js/app.js',
-  '/js/admin-login.js',
   '/js/firebase-config.js',
+  '/js/utils/install.js',
   '/js/utils/toast.js',
   '/js/utils/modal.js',
+  '/js/utils/i18n.js',
   '/js/utils/permissions.js',
   '/js/utils/roles.js',
   '/js/utils/username.js',
-  '/js/utils/announcements-query.js',
-  '/js/utils/image.js',
-  '/js/utils/lightbox.js',
-  '/js/utils/start-chat.js',
-  '/js/utils/family-roster.js',
-  '/js/modules/directory.js',
-  '/js/utils/i18n.js',
   '/js/modules/theme.js',
   '/js/modules/language.js',
   '/js/modules/navigation.js',
-  '/js/modules/notifications.js',
   '/js/modules/auth.js',
   '/js/modules/dashboard.js',
   '/js/modules/slogans.js',
   '/js/modules/MemberDashboard.js',
   '/js/modules/AdminDashboard.js',
   '/js/modules/SuperAdminDashboard.js',
-  '/js/modules/chat.js',
-  '/js/modules/gallery.js',
-  '/js/modules/events.js',
-  '/js/modules/announcements.js',
-  '/js/modules/about.js',
-  '/js/modules/admin.js',
-  '/js/modules/profile.js',
-  '/js/modules/settings.js',
-  '/js/modules/family-info.js',
-  '/js/modules/committee.js',
-  '/images/auth-family.jpg'
+  '/favicon.svg'
 ];
 
 // Firebase SDK modules are immutable per version; cache them so repeat visits
@@ -60,9 +39,7 @@ const STATIC_ASSETS = [
 const FIREBASE_SDK = [
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js',
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js',
-  'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js',
-  'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js',
-  'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js'
+  'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js'
 ];
 
 // Install event - cache static assets
