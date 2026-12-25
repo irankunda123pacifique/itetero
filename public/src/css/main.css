@@ -6931,3 +6931,23 @@ textarea:focus-visible,
 .install-fallback-overlay{position:fixed;inset:0;z-index:20000;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.72)}
 .install-fallback-overlay>section{position:relative;width:min(100%,480px);max-height:85vh;overflow:auto;padding:24px;border-radius:18px;background:var(--bg-card,#1a1a1a);color:var(--text-primary,#fff)}
 .install-fallback-close{position:absolute;top:10px;right:12px;border:0;background:transparent;color:inherit;font-size:28px}
+
+
+/* Focus mode: hide the mobile section navigation while a conversation is open,
+   so the composer and attachment controls have the full screen height. */
+@media (max-width: 760px) {
+  body.chat-conversation-open #bottom-nav {
+    display: none !important;
+  }
+  body.chat-conversation-open .app-main,
+  body.chat-conversation-open main {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  body.chat-conversation-open .chat-container {
+    height: calc(100dvh - var(--header-height) - env(safe-area-inset-bottom, 0px));
+    min-height: 0;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+}

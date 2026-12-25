@@ -384,6 +384,7 @@ export class ChatManager {
     // Mobile back to conversation list
     document.getElementById('chat-back-btn')?.addEventListener('click', () => {
       document.querySelector('.chat-container')?.classList.remove('chat-open');
+      document.body.classList.remove('chat-conversation-open');
     });
 
     // Reply preview close
@@ -1015,6 +1016,7 @@ export class ChatManager {
 
     // Show chat area (mobile uses .chat-open to swap list for the conversation)
     document.querySelector('.chat-container')?.classList.add('chat-open');
+    document.body.classList.add('chat-conversation-open');
     document.getElementById('chat-empty')?.classList.add('hidden');
     document.getElementById('chat-active')?.classList.remove('hidden');
 
