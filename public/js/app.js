@@ -4,7 +4,7 @@
    ========================================================================== */
 
 import { auth, db, getStorageInstance, getMessagingInstance } from './firebase-config.js?v=47';
-import { AuthManager } from './modules/auth.js?v=47';
+import { AuthManager } from './modules/auth.js?v=48';
 import { NavigationManager } from './modules/navigation.js?v=47';
 import { ThemeManager } from './modules/theme.js?v=47';
 import { Toast } from './utils/toast.js?v=47';
@@ -264,8 +264,12 @@ async function initApp() {
 
     // Set up auth state listener
     auth.onAuthStateChanged(async (user) => {
-      if (user) {
-        await App.enterApp(user);
+      // Firebase may deliver its initial signed-out snapshot just as a login
+      // or registration succeeds. Prefer the current authenticated user so a
+      // stale null event cannot send a newly signed-in member back to login.
+      const activeUser = user || auth.currentUser;
+      if (activeUser) {
+        await App.enterApp(activeUser);
         return;
       }
 
