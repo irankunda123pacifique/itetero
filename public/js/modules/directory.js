@@ -405,14 +405,28 @@ export class DirectoryManager {
     } else {
       this.allowedVisibilities().forEach(visibility => {
         tokens.forEach(token => {
-          requests.push(getDocs(query(
-            collection(this.db, 'member_directory'),
+          const baseConstraints = [
             where('profileVisibility', '==', visibility),
             where('directoryVisible', '==', true),
-            where('searchTokens', 'array-contains', token),
-            orderBy('fullName'),
-            limit(SEARCH_LIMIT)
-          )));
+            where('searchTokens', 'array-contains', token)
+          ];
+          requests.push((async () => {
+            try {
+              return await getDocs(query(
+                collection(this.db, 'member_directory'),
+                ...baseConstraints,
+                orderBy('fullName'),
+                limit(SEARCH_LIMIT)
+              ));
+            } catch (error) {
+              if (error.code !== 'failed-precondition') throw error;
+              return getDocs(query(
+                collection(this.db, 'member_directory'),
+                ...baseConstraints,
+                limit(SEARCH_LIMIT)
+              ));
+            }
+          })());
         });
       });
     }
