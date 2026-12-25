@@ -24,8 +24,9 @@ export function buildDirectoryEntry(userData) {
   const profileVisibility = privacy.profileVisibility || 'public';
   const isPrivate = profileVisibility === 'private';
   const isApproved = userData?.status === 'approved';
-  const roleApproved = userData?.roleStatus === 'approved' || userData?.roleStatus === 'not_applicable';
-  const directoryVisible = !isPrivate && isApproved && roleApproved;
+  // Directory membership is based on account approval, not committee-role approval.
+  // This keeps approved administrators and ordinary members visible together.
+  const directoryVisible = !isPrivate && isApproved;
 
   const showBio = !isPrivate && privacy.showBio === true && bioText.length > 0;
   const showJoinedDate = !isPrivate && privacy.showJoinedDate === true && joinedAt;
