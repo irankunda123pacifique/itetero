@@ -10,6 +10,7 @@ import {
   startAfter,
   where,
   getDocs,
+  getDoc,
   addDoc,
   updateDoc,
   deleteDoc,
@@ -34,6 +35,7 @@ export class GalleryManager {
     this.lastDoc = null;
     this.hasMore = false;
     this.loadingMore = false;
+    this.usernameCache = new Map();
   }
 
   async getContent() {
@@ -218,6 +220,7 @@ export class GalleryManager {
       this.lastDoc = page.length ? page[page.length - 1] : this.lastDoc;
 
       const batch = page.map(d => ({ id: d.id, ...d.data() }));
+      await this.resolveUploaderUsernames(batch);
       const existingIds = new Set(this.media.map(m => m.id));
       batch.forEach(item => {
         if (!existingIds.has(item.id)) this.media.push(item);
@@ -271,6 +274,25 @@ export class GalleryManager {
       this.loadingMore = false;
       if (moreBtn) moreBtn.disabled = false;
     }
+  }
+
+  async resolveUploaderUsernames(items) {
+    const missing = [...new Set(items.filter(item => !item.uploaderUsername && item.uploadedBy).map(item => item.uploadedBy))]
+      .filter(uid => !this.usernameCache.has(uid));
+    await Promise.all(missing.map(async uid => {
+      try {
+        const profile = await getDoc(doc(this.db, 'users', uid));
+        const username = profile.exists() ? profile.data().username : '';
+        this.usernameCache.set(uid, typeof username === 'string' && username.trim() ? username.trim() : 'member');
+      } catch (error) {
+        this.usernameCache.set(uid, 'member');
+      }
+    }));
+    items.forEach(item => {
+      if (!item.uploaderUsername && item.uploadedBy) {
+        item.uploaderUsername = this.usernameCache.get(item.uploadedBy) || 'member';
+      }
+    });
   }
 
   groupMedia(media) {
@@ -530,7 +552,7 @@ export class GalleryManager {
           caption,
           subfamily,
           uploadedBy: userData.id,
-          uploaderUsername: userData.username || userData.userName || userData.handle || 'member',
+          uploaderUsername: userData.username || 'member',
           storagePath: file.type.startsWith('image/') ? '' : storagePath,
           ...(postId ? { postId, postIndex: uploaded, postSize: files.length } : {}),
           createdAt: serverTimestamp()
