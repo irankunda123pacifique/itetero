@@ -6907,3 +6907,37 @@ textarea:focus-visible,
     bottom: calc(env(safe-area-inset-bottom, 0px) + 76px);
   }
 }
+
+
+/* Compact family slogan below the main navigation */
+.header-family-slogan {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 27px;
+  padding: 3px 16px 5px;
+  color: var(--text-tertiary);
+  background: var(--bg-primary);
+  border-bottom: 1px solid var(--border-primary);
+  font-size: 11px;
+  font-weight: var(--font-medium);
+  letter-spacing: 0.13em;
+  line-height: 1.3;
+  text-align: center;
+  text-transform: uppercase;
+}
+.header-family-slogan span {
+  color: var(--accent-gold);
+  font-size: 13px;
+}
+#main-app[data-current-page="dashboard"] .header-family-slogan {
+  display: none;
+}
+@media (max-width: 768px) {
+  .header-family-slogan {
+    min-height: 24px;
+    padding: 2px 12px 4px;
+    font-size: 10px;
+  }
+}
