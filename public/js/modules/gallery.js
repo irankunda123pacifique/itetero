@@ -277,25 +277,49 @@ export class GalleryManager {
   }
 
   async resolveUploaderUsernames(items) {
-    const missing = [...new Set(items.filter(item => item.uploadedBy).map(item => item.uploadedBy))]
-      .filter(uid => !this.usernameCache.has(uid));
-    await Promise.all(missing.map(async uid => {
-      try {
-        // Member profiles are private; the safe public directory projection
-        // exposes only the chosen username for public directory entries.
-        const profile = await getDoc(doc(this.db, 'member_directory', uid));
-        const username = profile.exists() ? profile.data().username : '';
-        this.usernameCache.set(uid, typeof username === 'string' && username.trim() ? username.trim() : 'member');
-      } catch (error) {
-        this.usernameCache.set(uid, 'member');
-      }
-    }));
+    const currentUser = window.App?.userData;
+    const validUsername = value => typeof value === 'string' && /^[a-z0-9._-]{3,20}$/.test(value.trim());
     items.forEach(item => {
-      if (item.uploadedBy) {
-        // Never display a stored real-name value as the publisher label.
-        item.uploaderUsername = this.usernameCache.get(item.uploadedBy) || 'member';
+      if (!item.uploadedBy) return;
+      if (currentUser?.id === item.uploadedBy && validUsername(currentUser.username)) {
+        item.uploaderUsername = currentUser.username.trim().toLowerCase();
+      } else if (validUsername(item.uploaderUsername)) {
+        item.uploaderUsername = item.uploaderUsername.trim().toLowerCase();
+      } else {
+        // Never expose legacy real-name publisher fields.
+        item.uploaderUsername = 'ITETERO member';
       }
     });
+
+    // Admins can safely migrate legacy gallery posts once, replacing old
+    // real-name labels with the usernames from the protected users records.
+    if (['super_admin', 'itetero_admin'].includes(currentUser?.role) &&
+        !this.usernameMigrationDone && hasPermission(currentUser, 'canManageGallery')) {
+      this.usernameMigrationDone = true;
+      try {
+        const users = await getDocs(query(collection(this.db, 'users'), limit(200)));
+        const usernames = new Map(users.docs.map(profile => [
+          profile.id,
+          String(profile.data().username || '').trim().toLowerCase()
+        ]));
+        const updates = items.filter(item => {
+          const username = usernames.get(item.uploadedBy);
+          return validUsername(username) && item.uploaderUsername !== username;
+        });
+        for (let i = 0; i < updates.length; i += 400) {
+          const batch = writeBatch(this.db);
+          updates.slice(i, i + 400).forEach(item => {
+            const username = usernames.get(item.uploadedBy);
+            item.uploaderUsername = username;
+            batch.update(doc(this.db, 'gallery_media', item.id), { uploaderUsername: username });
+          });
+          await batch.commit();
+        }
+      } catch (error) {
+        console.warn('Could not migrate gallery usernames:', error);
+        this.usernameMigrationDone = false;
+      }
+    }
   }
 
   groupMedia(media) {
