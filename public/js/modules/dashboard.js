@@ -2,10 +2,10 @@
    Dashboard Manager - Factory for role-based dashboards
    ========================================================================== */
 
-import { MemberDashboard } from './MemberDashboard.js?v=46';
-import { AdminDashboard } from './AdminDashboard.js?v=46';
-import { SuperAdminDashboard } from './SuperAdminDashboard.js?v=46';
-import { SlogansManager } from './slogans.js?v=46';
+import { MemberDashboard } from './MemberDashboard.js?v=60';
+import { AdminDashboard } from './AdminDashboard.js?v=60';
+import { SuperAdminDashboard } from './SuperAdminDashboard.js?v=60';
+import { SlogansManager } from './slogans.js?v=60';
 
 export class DashboardManager {
   constructor(db, storage) {
