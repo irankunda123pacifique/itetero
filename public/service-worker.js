@@ -1,7 +1,7 @@
 // ITETERO Service Worker
 // Provides offline support and caching for PWA
 
-const CACHE_NAME = 'itetero-v51';
+const CACHE_NAME = 'itetero-v52';
 const STATIC_CACHE = `${CACHE_NAME}-static`;
 const DYNAMIC_CACHE = `${CACHE_NAME}-dynamic`;
 const IMAGE_CACHE = `${CACHE_NAME}-images`;
@@ -77,8 +77,9 @@ self.addEventListener('install', (event) => {
           Promise.allSettled(FIREBASE_SDK.map(url => cache.add(url)))
         );
       })
-      // Deliberately no skipWaiting: an update must wait for the in-app prompt
-      // so a member is never reloaded mid-message.
+      // Activate the new build immediately so installed/mobile clients stop
+      // serving the previous cached JavaScript and CSS after deployment.
+      .then(() => self.skipWaiting())
   );
 });
 
