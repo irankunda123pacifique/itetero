@@ -1,25 +1,4 @@
 
-function initHeaderSloganRotator() {
-  const slogan = document.querySelector('.header-family-slogan');
-  const text = document.getElementById('header-slogan-text');
-  if (!slogan || !text || slogan.dataset.rotatorReady === 'true') return;
-  slogan.dataset.rotatorReady = 'true';
-  const messages = [
-    'Imbere heza',
-    'Urukundo ni ibanga ryacu',
-    'Umwe muri twe, ntawe dusiga inyuma'
-  ];
-  let current = 0;
-  window.setInterval(() => {
-    current = (current + 1) % messages.length;
-    slogan.classList.add('is-changing');
-    window.setTimeout(() => {
-      text.textContent = messages[current];
-      slogan.classList.remove('is-changing');
-    }, 260);
-  }, 4200);
-}
-
 /* ==========================================================================
    ITETERO - Main Application Entry Point
    ========================================================================== */
@@ -32,6 +11,7 @@ import { Toast } from './utils/toast.js?v=47';
 import { Modal } from './utils/modal.js?v=47';
 import { LanguageManager, initI18n, i18n } from './utils/i18n.js?v=47';
 import { initInstallPrompt, initAppUpdates, initOfflineStatus } from './utils/install.js?v=51';
+import { mountHeaderSlogans } from './modules/slogans.js?v=59';
 
 // Global app state
 const App = {
@@ -42,6 +22,8 @@ const App = {
   managerPromises: new Map(),
   initialized: false
 };
+
+let stopHeaderSlogans = null;
 
 const MANAGER_LOADERS = {
   dashboard: async () => {
@@ -162,7 +144,6 @@ App.updateUserChrome = updateUserChrome;
 // Initialize application
 async function initApp() {
   if (App.initialized) return;
-  initHeaderSloganRotator();
 
   try {
     const loadingScreen = document.getElementById('loading-screen');
@@ -222,6 +203,10 @@ async function initApp() {
             return false;
           }
 
+          // Keep the header ticker synchronized with the admin-managed slogans.
+          stopHeaderSlogans?.();
+          stopHeaderSlogans = mountHeaderSlogans(db);
+
           // Determine the initial target page and start preloading its chunk
           // right away while we render the shell.
           const requestedPage = window.location.hash.slice(1);
@@ -279,6 +264,8 @@ async function initApp() {
       App.currentUser = null;
       App.userData = null;
       App.enteredUid = null;
+      stopHeaderSlogans?.();
+      stopHeaderSlogans = null;
 
       // Stop real-time listeners that belong to the signed-out account.
       App.managers.navigation?.clearPageCache?.();
