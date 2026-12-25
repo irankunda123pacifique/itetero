@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Family Values (Slogans)
+   Family Slogans
    Stored in Firestore so the super admin can edit them without a deploy and
    every signed-in member sees changes live.
    ========================================================================== */
@@ -41,7 +41,7 @@ const FAMILY_VALUES = [
 
 export function renderFamilyValuesCards() {
   return `
-    <div class="family-values-grid" aria-label="ITETERO family values">
+    <div class="family-values-grid" aria-label="ITETERO family slogans">
       ${FAMILY_VALUES.map(value => `
         <article class="family-value-card" style="--value-color: var(--${value.id}); --value-soft: var(--${value.id}-bg);">
           <span class="family-value-mark" aria-hidden="true">${value.mark}</span>
@@ -60,7 +60,7 @@ export function renderSlogansSection(userData) {
   return `
     <section class="slogans-section" id="slogans-section" aria-labelledby="slogans-title">
       <div class="slogans-header">
-        <h2 id="slogans-title" class="slogans-title">OUR FAMILY VALUES</h2>
+        <h2 id="slogans-title" class="slogans-title">FAMILY SLOGANS</h2>
         ${isSuperAdmin ? `
           <button type="button" class="btn btn-outline btn-sm" id="slogans-manage-btn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
@@ -72,7 +72,7 @@ export function renderSlogansSection(userData) {
         <div class="slogans-loading skeleton" style="height: 2.5rem; width: min(560px, 80%);"></div>
       </div>
       <div class="slogans-controls" id="slogans-controls" hidden>
-        <button type="button" class="slogans-arrow" data-slogans-prev aria-label="Previous family value">
+        <button type="button" class="slogans-arrow" data-slogans-prev aria-label="Previous family slogan">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><polyline points="15 18 9 12 15 6"></polyline></svg>
         </button>
         <div class="slogans-dots" id="slogans-dots"></div>
@@ -83,6 +83,71 @@ export function renderSlogansSection(userData) {
       ${renderFamilyValuesCards()}
     </section>
   `;
+}
+
+
+// Subscribe the header ticker to the same admin-managed Firestore slogans.
+// This runs for every signed-in member, independently of the Dashboard section.
+export function mountHeaderSlogans(db) {
+  const text = document.getElementById('header-slogan-text');
+  const strip = document.querySelector('.header-family-slogan');
+  if (!text || !strip) return () => {};
+
+  let items = [];
+  let index = 0;
+  let timer = null;
+
+  const stopTimer = () => {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+  };
+
+  const showNext = () => {
+    if (!items.length || !text.isConnected) return;
+    strip.classList.add('is-changing');
+    window.setTimeout(() => {
+      if (!text.isConnected) return;
+      text.textContent = items[index]?.text || '';
+      strip.classList.remove('is-changing');
+    }, 420);
+  };
+
+  const unsubscribe = onSnapshot(
+    query(collection(db, 'slogans'), where('active', '==', true)),
+    snapshot => {
+      items = snapshot.docs
+        .map(item => ({ id: item.id, ...item.data() }))
+        .filter(item => typeof item.text === 'string' && item.text.trim())
+        .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+      index = 0;
+      stopTimer();
+
+      if (!items.length) {
+        text.textContent = 'No family slogans yet';
+        return;
+      }
+
+      text.textContent = items[0].text.trim();
+      if (items.length > 1) {
+        timer = window.setInterval(() => {
+          if (document.hidden || !text.isConnected) return;
+          index = (index + 1) % items.length;
+          showNext();
+        }, ROTATION_MS);
+      }
+    },
+    error => {
+      console.error('Error loading header family slogans:', error);
+      text.textContent = 'ITETERO FAMILY';
+    }
+  );
+
+  return () => {
+    stopTimer();
+    unsubscribe();
+  };
 }
 
 export class SlogansManager {
@@ -126,9 +191,9 @@ export class SlogansManager {
       this.render();
       this.managerRender?.();
     }, error => {
-      console.error('Error loading family values:', error);
+      console.error('Error loading family slogans:', error);
       const stage = document.getElementById('slogans-stage');
-      if (stage) stage.innerHTML = '<p class="slogans-empty">Family values are unavailable right now.</p>';
+      if (stage) stage.innerHTML = '<p class="slogans-empty">Family slogans are unavailable right now.</p>';
     });
   }
 
@@ -142,8 +207,8 @@ export class SlogansManager {
 
     if (this.slogans.length === 0) {
       stage.innerHTML = `<p class="slogans-empty">${this.isSuperAdmin
-        ? 'No family values yet. Use Manage to add the first one.'
-        : 'Family values will appear here soon.'}</p>`;
+        ? 'No family slogans yet. Use Manage to add the first one.'
+        : 'Family slogans will appear here soon.'}</p>`;
       if (controls) controls.hidden = true;
       if (dots) dots.innerHTML = '';
       return;
@@ -160,7 +225,7 @@ export class SlogansManager {
     if (dots) {
       dots.innerHTML = this.slogans.map((slogan, value) => `
         <button type="button" class="slogans-dot ${value === this.index ? 'active' : ''}" data-slogan-index="${value}"
-          aria-label="Show family value ${value + 1}" aria-current="${value === this.index}"></button>
+          aria-label="Show family slogan ${value + 1}" aria-current="${value === this.index}"></button>
       `).join('');
     }
     if (controls) controls.hidden = this.slogans.length < 2;
@@ -208,15 +273,15 @@ export class SlogansManager {
 
     modal.open(`
       <div class="slogan-manager">
-        <p class="slogan-manager-hint">Only the super admin can change family values. Changes appear for everyone instantly.</p>
+        <p class="slogan-manager-hint">Only the super admin can manage family slogans. Changes appear for everyone instantly.</p>
         <form id="slogan-add-form" class="slogan-add-form">
-          <input type="text" name="text" class="form-input" placeholder="Add a family value" maxlength="160" required>
+          <input type="text" name="text" class="form-input" placeholder="Add a family slogan" maxlength="160" required>
           <input type="number" name="order" class="form-input slogan-order-input" placeholder="Order" min="0" step="1" value="${this.slogans.length}">
           <button type="submit" class="btn btn-accent">Add</button>
         </form>
         <div class="slogan-manager-list" id="slogan-manager-list"></div>
       </div>
-    `, { title: 'Manage Family Values' });
+    `, { title: 'Manage Family Slogans' });
 
     const root = modal.currentModal;
     if (!root) return;
@@ -239,10 +304,10 @@ export class SlogansManager {
         });
         form.reset();
         form.querySelector('[name="order"]').value = this.slogans.length;
-        window.App?.managers.toast?.success('Family value added');
+        window.App?.managers.toast?.success('Family slogan added');
       } catch (error) {
         console.error('Error adding family value:', error);
-        window.App?.managers.toast?.error('Failed to add family value');
+        window.App?.managers.toast?.error('Failed to add family slogan');
       }
     });
 
@@ -254,12 +319,12 @@ export class SlogansManager {
       const list = root.querySelector('#slogan-manager-list');
       if (!list) return;
       if (this.slogans.length === 0) {
-        list.innerHTML = '<p class="slogan-manager-empty">No family values yet.</p>';
+        list.innerHTML = '<p class="slogan-manager-empty">No family slogans yet.</p>';
         return;
       }
       list.innerHTML = this.slogans.map(slogan => `
         <div class="slogan-manager-row" data-slogan-id="${this.escapeAttr(slogan.id)}">
-          <input type="text" class="form-input slogan-text-input" value="${this.escapeAttr(slogan.text || '')}" maxlength="160" aria-label="Family value text">
+          <input type="text" class="form-input slogan-text-input" value="${this.escapeAttr(slogan.text || '')}" maxlength="160" aria-label="Family slogan text">
           <input type="number" class="form-input slogan-order-input" value="${Number(slogan.order) || 0}" min="0" step="1" aria-label="Display order">
           <label class="slogan-active-toggle">
             <input type="checkbox" class="slogan-active-input" ${slogan.active !== false ? 'checked' : ''}>
@@ -293,22 +358,22 @@ export class SlogansManager {
             active,
             updatedAt: serverTimestamp()
           });
-          window.App?.managers.toast?.success('Family value updated');
+          window.App?.managers.toast?.success('Family slogan updated');
         } catch (error) {
           console.error('Error updating family value:', error);
-          window.App?.managers.toast?.error('Failed to update family value');
+          window.App?.managers.toast?.error('Failed to update family slogan');
         }
         return;
       }
 
       if (event.target.closest('[data-slogan-delete]')) {
-        if (!window.confirm('Delete this family value?')) return;
+        if (!window.confirm('Delete this family slogan?')) return;
         try {
           await deleteDoc(doc(this.db, 'slogans', id));
-          window.App?.managers.toast?.success('Family value deleted');
+          window.App?.managers.toast?.success('Family slogan deleted');
         } catch (error) {
           console.error('Error deleting family value:', error);
-          window.App?.managers.toast?.error('Failed to delete family value');
+          window.App?.managers.toast?.error('Failed to delete family slogan');
         }
       }
     });
