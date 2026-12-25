@@ -113,16 +113,12 @@ jobs:
 
       - name: Publish APK as a GitHub Release
         env:
-          GH_TOKEN: ${{ secrets.ITETERO_DOWNLOADS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ -z "${GH_TOKEN:-}" ]]; then
-            echo "::error::Add the ITETERO_DOWNLOADS_TOKEN secret to the private itetero repository."
-            exit 1
-          fi
           TAG="android-$(date -u +%Y%m%d-%H%M%S)"
           gh release create "$TAG" release/itetero-family.apk \
-            --repo "irankunda123pacifique/itetero-downloads" \
+            --repo "irankunda123pacifique/itetero" \
             --title "ITETERO FAMILY Android $TAG" \
             --notes "Official ITETERO FAMILY Android installation package." \
             --latest
