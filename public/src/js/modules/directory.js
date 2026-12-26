@@ -218,7 +218,11 @@ export class DirectoryManager {
   async backfillDirectoryFromUsers() {
     try {
       const snapshot = await getDocs(query(collection(this.db, 'users'), limit(300)));
-      const users = snapshot.docs.filter(docSnap => docSnap.data().status === 'approved');
+      const users = snapshot.docs.filter(docSnap => {
+        const data = docSnap.data();
+        return !['suspended', 'deactivated'].includes(data.status) &&
+          data.suspended !== true && data.deactivated !== true;
+      });
       if (!users.length) return;
 
       const entries = users.map(docSnap => ({ id: docSnap.id, entry: buildDirectoryEntry(docSnap.data()) }));

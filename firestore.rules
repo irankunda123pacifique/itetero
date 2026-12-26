@@ -17,8 +17,12 @@ service cloud.firestore {
     }
 
     function isActive() {
+      // ITETERO membership is automatic after registration. Legacy accounts
+      // with a missing or pending status remain members; only explicitly
+      // suspended or deactivated accounts are blocked.
       return isSignedIn() &&
-        getCurrentUserData().status == 'approved' &&
+        getCurrentUserData().get('status', 'approved') != 'suspended' &&
+        getCurrentUserData().get('status', 'approved') != 'deactivated' &&
         getCurrentUserData().get('suspended', false) == false &&
         getCurrentUserData().get('deactivated', false) == false;
     }

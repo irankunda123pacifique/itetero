@@ -1,7 +1,7 @@
 // ITETERO Service Worker
 // Provides offline support and caching for PWA
 
-const CACHE_NAME = 'itetero-v73';
+const CACHE_NAME = 'itetero-v74';
 const STATIC_CACHE = `${CACHE_NAME}-static`;
 const DYNAMIC_CACHE = `${CACHE_NAME}-dynamic`;
 const IMAGE_CACHE = `${CACHE_NAME}-images`;
@@ -50,9 +50,15 @@ self.addEventListener('install', (event) => {
         console.log('Caching static assets');
         // Byte-for-byte fresh copy on install: HTTP cache may still hold the
         // previous build, and this cache name is meant to pin the new one.
-        return cache.addAll(STATIC_ASSETS.map(url => new Request(url, { cache: 'reload' }))).then(() =>
-          Promise.allSettled(FIREBASE_SDK.map(url => cache.add(url)))
-        );
+        // Cache assets independently: one missing optional file must not
+        // abort installation of the entire application shell.
+        return Promise.allSettled(
+          STATIC_ASSETS.map(url => cache.add(new Request(url, { cache: 'reload' })))
+        ).then(results => {
+          const failed = results.filter(result => result.status === 'rejected').length;
+          if (failed) console.warn(`Skipped ${failed} unavailable optional cache asset(s)`);
+          return Promise.allSettled(FIREBASE_SDK.map(url => cache.add(url)));
+        });
       })
       // Activate the new build immediately so installed/mobile clients stop
       // serving the previous cached JavaScript and CSS after deployment.
