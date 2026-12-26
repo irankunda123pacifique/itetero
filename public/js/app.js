@@ -120,7 +120,7 @@ function updateUserChrome() {
   App.managers.auth?.cacheUserData?.(userData);
 
   const avatar = userData.profilePicture || '/images/default-avatar.svg';
-  const fullName = userData.fullName || '';
+  const fullName = userData.fullName || '';\n  const familyName = String(userData.familyName || '').trim();\n  const displayName = familyName && !fullName.toLowerCase().startsWith(familyName.toLowerCase())\n    ? `${familyName} ${fullName}`.trim()\n    : (fullName || familyName);
   const subfamily = userData.subfamily
     ? userData.subfamily.charAt(0).toUpperCase() + userData.subfamily.slice(1)
     : '';
@@ -372,6 +372,34 @@ function setupGlobalListeners() {
   // User menu
   document.getElementById('user-menu-btn')?.addEventListener('click', () => {
     App.managers.navigation.toggleUserMenu();
+  });
+
+  // Global member search reuses the privacy-aware, paginated Directory search.
+  const globalMemberSearch = document.getElementById('global-member-search');
+  globalMemberSearch?.addEventListener('keydown', async (event) => {
+    if (event.key !== 'Enter') return;
+    const term = globalMemberSearch.value.trim();
+    if (!term) return;
+    event.preventDefault();
+    await App.managers.navigation.navigate('directory');
+    const directorySearch = document.getElementById('directory-search');
+    if (directorySearch) {
+      directorySearch.value = term;
+      directorySearch.dispatchEvent(new Event('input', { bubbles: true }));
+      directorySearch.focus();
+    }
+  });
+
+  // Keyboard focus shortcut also opens the global search field.
+  document.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && App.currentUser) {
+      const globalSearch = document.getElementById('global-member-search');
+      if (globalSearch) {
+        event.preventDefault();
+        globalSearch.focus();
+        return;
+      }
+    }
   });
 
   // Close dropdowns when clicking outside
