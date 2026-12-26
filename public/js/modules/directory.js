@@ -509,6 +509,14 @@ export class DirectoryManager {
     moreBtn.classList.toggle('hidden', searching || !hasMore || this.members.length === 0);
   }
 
+  formatMemberName(member) {
+    const family = String(member?.familyName || '').trim();
+    const full = String(member?.fullName || '').trim();
+    if (!family) return full || 'Member';
+    if (!full) return family;
+    return full.toLowerCase().startsWith(family.toLowerCase()) ? full : `${family} ${full}`;
+  }
+
   renderCard(member) {
     const subfamily = this.formatSubfamily(member.subfamily);
     const role = familyRoleLabel(member.familyRole, member.roleInFamily || 'Member');
@@ -517,15 +525,15 @@ export class DirectoryManager {
     const picture = member.profilePicture || '/images/default-avatar.svg';
 
     return `
-      <article class="directory-card card card-interactive" data-directory-member="${this.escapeHtml(member.id)}" tabindex="0" role="button" aria-label="View ${this.escapeHtml(member.fullName || 'member')}">
+      <article class="directory-card card card-interactive" data-directory-member="${this.escapeHtml(member.id)}" tabindex="0" role="button" aria-label="View ${this.escapeHtml(this.formatMemberName(member))}">
         <div class="directory-card-head">
-          <img src="${this.escapeHtml(picture)}" alt="${this.escapeHtml(member.fullName || 'Member')}" class="directory-avatar" loading="lazy">
-          <button type="button" class="btn btn-icon directory-chat-btn" data-chat-uid="${this.escapeHtml(member.id)}" aria-label="Message ${this.escapeHtml(member.fullName || 'member')}" title="Message">
+          <img src="${this.escapeHtml(picture)}" alt="${this.escapeHtml(this.formatMemberName(member))}" class="directory-avatar" loading="lazy">
+          <button type="button" class="btn btn-icon directory-chat-btn" data-chat-uid="${this.escapeHtml(member.id)}" aria-label="Message ${this.escapeHtml(this.formatMemberName(member))}" title="Message">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
           </button>
         </div>
         <div class="directory-card-body">
-          <h3 class="directory-name">${this.escapeHtml(member.fullName || 'Member')}</h3>
+          <h3 class="directory-name">${this.escapeHtml(this.formatMemberName(member))}</h3>
           <p class="directory-role">${this.escapeHtml(role)}</p>
           <div class="directory-badges">
             <span class="subfamily-badge ${this.escapeHtml(member.subfamily || '')}">${this.escapeHtml(subfamily || 'No subfamily')}</span>
@@ -563,9 +571,9 @@ export class DirectoryManager {
     modal.open(`
       <div class="directory-profile">
         <div class="directory-profile-head">
-          <img src="${this.escapeHtml(picture)}" alt="${this.escapeHtml(member.fullName || 'Member')}" class="directory-profile-avatar">
+          <img src="${this.escapeHtml(picture)}" alt="${this.escapeHtml(this.formatMemberName(member))}" class="directory-profile-avatar">
           <div class="directory-profile-title">
-            <h2>${this.escapeHtml(member.fullName || 'Member')}</h2>
+            <h2>${this.escapeHtml(this.formatMemberName(member))}</h2>
             <p>${this.escapeHtml(role)}</p>
             <div class="directory-badges">
               <span class="subfamily-badge ${this.escapeHtml(member.subfamily || '')}">${this.escapeHtml(this.formatSubfamily(member.subfamily) || 'No subfamily')}</span>
