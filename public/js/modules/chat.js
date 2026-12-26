@@ -725,7 +725,7 @@ export class ChatManager {
     }
 
     return `
-      <article class="conversation-item ${isActive ? 'active' : ''}" data-conversation-id="${conv.id}" data-type="${conv.type}" style="${isActive ? 'background: var(--accent-gold-bg); border-left: 3px solid var(--accent-gold);' : ''}">
+      <article class="conversation-item ${isActive ? 'active' : ''} ${unreadCount > 0 ? 'has-unread' : ''}" data-conversation-id="${conv.id}" data-type="${conv.type}" style="${isActive ? 'background: var(--accent-gold-bg); border-left: 3px solid var(--accent-gold);' : ''}">
         <div class="conv-avatar" style="background: ${avatarBg}; color: ${avatarColor};">${avatarUrl
           ? `<img src="${this.escapeHtml(avatarUrl)}" alt="" class="conv-avatar-img" loading="lazy">`
           : this.escapeHtml(avatar)}</div>
