@@ -34,4 +34,4 @@ jobs:
         run: npm install --global firebase-tools
 
       - name: Deploy Firebase Hosting
-        run: firebase deploy --only hosting --project itetero-ffc1d
+        run: firebase deploy --only hosting,firestore:rules --project itetero-ffc1d
