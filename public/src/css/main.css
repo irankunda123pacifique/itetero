@@ -7056,3 +7056,29 @@ textarea:focus-visible,
 /* Keep sender portraits round on both incoming and outgoing messages. */
 .message-avatar { overflow: hidden; border-radius: 50%; }
 .message-avatar-img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+
+/* Global member search */
+.global-member-search {
+  display: flex; align-items: center; gap: 8px; width: clamp(170px, 19vw, 260px);
+  height: 36px; padding: 0 10px; border: 1px solid var(--border-primary);
+  border-radius: 10px; background: var(--bg-tertiary); color: var(--text-tertiary);
+}
+.global-member-search svg { width: 17px; height: 17px; flex: 0 0 auto; }
+.global-member-search input {
+  min-width: 0; width: 100%; border: 0; outline: 0; background: transparent;
+  color: var(--text-primary); font: inherit; font-size: 12px;
+}
+.global-member-search kbd {
+  flex: 0 0 auto; padding: 2px 5px; border: 1px solid var(--border-secondary);
+  border-radius: 4px; color: var(--text-quaternary); font-size: 9px;
+}
+.conversation-item.has-unread .conv-header h4,
+.conversation-item.has-unread .conv-preview p { color: #fff; font-weight: 700; }
+@media (max-width: 900px) {
+  .global-member-search { width: 38px; padding: 0 10px; cursor: text; }
+  .global-member-search input { width: 0; opacity: 0; }
+  .global-member-search:focus-within { width: min(52vw, 220px); }
+  .global-member-search:focus-within input { width: 100%; opacity: 1; }
+  .global-member-search kbd { display: none; }
+}
