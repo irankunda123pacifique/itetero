@@ -219,9 +219,10 @@ async function initApp() {
           // right away while we render the shell.
           const requestedPage = window.location.hash.slice(1);
           const appPages = ['dashboard', 'chats', 'directory', 'gallery', 'events', 'announcements', 'about', 'admin', 'profile', 'settings', 'family-info', 'committee'];
-          const targetPage = App.userData?.status === 'pending'
-            ? 'pending'
-            : (appPages.includes(requestedPage) ? requestedPage : 'dashboard');
+          // Ordinary membership is automatic; legacy `pending` status values
+          // must not send signed-in members to an approval-only holding page.
+          // Suspended/deactivated accounts are rejected by Firestore security rules.
+          const targetPage = appPages.includes(requestedPage) ? requestedPage : 'dashboard';
 
           // Hide auth view & splash immediately so the shell paints right away.
           document.getElementById('auth-container')?.classList.add('hidden');
