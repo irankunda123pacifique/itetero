@@ -31,7 +31,7 @@ const MANAGER_LOADERS = {
     return new DashboardManager(db, null);
   },
   chat: async () => {
-    const { ChatManager } = await import('./modules/chat.js?v=55');
+    const { ChatManager } = await import('./modules/chat.js?v=56');
     return new ChatManager(db, null);
   },
   notifications: async () => {
@@ -42,7 +42,7 @@ const MANAGER_LOADERS = {
     return new NotificationManager(messaging, db);
   },
   directory: async () => {
-    const { DirectoryManager } = await import('./modules/directory.js?v=54');
+    const { DirectoryManager } = await import('./modules/directory.js?v=55');
     return new DirectoryManager(db);
   },
   gallery: async () => {
@@ -390,18 +390,6 @@ function setupGlobalListeners() {
     }
   });
 
-  // Keyboard focus shortcut also opens the global search field.
-  document.addEventListener('keydown', (event) => {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && App.currentUser) {
-      const globalSearch = document.getElementById('global-member-search');
-      if (globalSearch) {
-        event.preventDefault();
-        globalSearch.focus();
-        return;
-      }
-    }
-  });
-
   // Close dropdowns when clicking outside
   document.addEventListener('click', (e) => {
     const userMenu = document.querySelector('.user-menu-wrapper');
@@ -439,12 +427,10 @@ function setupGlobalListeners() {
       App.managers.notifications?.closePanel?.();
     }
 
-    // Ctrl/Cmd + K jumps to Member Directory search
+    // Ctrl/Cmd + K focuses the global member search.
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && App.currentUser) {
       e.preventDefault();
-      App.managers.navigation.navigate('directory').then(() => {
-        document.getElementById('directory-search')?.focus();
-      });
+      document.getElementById('global-member-search')?.focus();
     }
   });
 
