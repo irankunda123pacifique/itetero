@@ -30,6 +30,11 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ITETERO_FFC1D }}
 
+      - name: Verify deployment identity
+        shell: bash
+        run: |
+          node -e 'const fs=require("node:fs"); const p=process.env.GOOGLE_APPLICATION_CREDENTIALS; if (!p) throw new Error("Google credentials file was not set"); const c=JSON.parse(fs.readFileSync(p,"utf8")); console.log("Authenticated service account:", c.client_email || "unknown");'
+
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
 
