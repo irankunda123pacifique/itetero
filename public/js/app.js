@@ -376,6 +376,9 @@ function setupGlobalListeners() {
 
   // Global member search reuses the privacy-aware, paginated Directory search.
   const globalMemberSearch = document.getElementById('global-member-search');
+  globalMemberSearch?.addEventListener('click', () => {
+    globalMemberSearch.querySelector('input')?.focus();
+  });
   globalMemberSearch?.addEventListener('keydown', async (event) => {
     if (event.key !== 'Enter') return;
     const term = globalMemberSearch.value.trim();
