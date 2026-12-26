@@ -376,9 +376,6 @@ function setupGlobalListeners() {
 
   // Global member search reuses the privacy-aware, paginated Directory search.
   const globalMemberSearch = document.getElementById('global-member-search');
-  globalMemberSearch?.addEventListener('click', () => {
-    globalMemberSearch.querySelector('input')?.focus();
-  });
   globalMemberSearch?.addEventListener('keydown', async (event) => {
     if (event.key !== 'Enter') return;
     const term = globalMemberSearch.value.trim();
@@ -430,11 +427,6 @@ function setupGlobalListeners() {
       App.managers.notifications?.closePanel?.();
     }
 
-    // Ctrl/Cmd + K focuses the global member search.
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && App.currentUser) {
-      e.preventDefault();
-      document.getElementById('global-member-search')?.focus();
-    }
   });
 
   // Window resize handler
