@@ -478,7 +478,7 @@ export class AuthManager {
 
         const lookup = await getDoc(doc(this.db, 'usernames', username));
         if (!lookup.exists()) {
-          window.App?.managers.toast?.error('No account uses that username');
+          window.App?.managers.toast?.error('Wrong username or password. Please try again.');
           this.setLoading(submitBtn, false);
           return;
         }
@@ -487,7 +487,7 @@ export class AuthManager {
         try {
           email = await decryptEmailForUsername(username, password, mapping);
         } catch (error) {
-          window.App?.managers.toast?.error('Incorrect username or password');
+          window.App?.managers.toast?.error('Wrong username or password. Please try again.');
           this.setLoading(submitBtn, false);
           return;
         }
@@ -961,10 +961,10 @@ export class AuthManager {
 
   handleAuthError(error) {
     const messages = {
-      'auth/user-not-found': 'No account found with this email',
-      'auth/wrong-password': 'Incorrect password',
-      'auth/invalid-credential': 'Invalid email or password',
-      'auth/invalid-login-credentials': 'Invalid email or password',
+      'auth/user-not-found': 'Wrong username or password. Please try again.',
+      'auth/wrong-password': 'Wrong username or password. Please try again.',
+      'auth/invalid-credential': 'Wrong username or password. Please try again.',
+      'auth/invalid-login-credentials': 'Wrong username or password. Please try again.',
       'auth/invalid-email': 'Invalid email address',
       'auth/email-already-in-use': 'An account with this email already exists',
       'auth/weak-password': 'Password should be at least 6 characters',
