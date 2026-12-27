@@ -219,20 +219,25 @@ async function syncNotifications() {
 self.addEventListener('push', (event) => {
   if (!event.data) return;
 
-  const data = event.data.json();
+  let payload = {};
+  try {
+    payload = event.data.json();
+  } catch {
+    payload = { body: event.data.text() };
+  }
+  const notification = payload.notification || payload;
+  const data = payload.data || notification.data || {};
   const options = {
-    body: data.body || 'New notification',
-    icon: '/icon-192.png',
-    badge: '/icon-72.png',
-    vibrate: [200, 100, 200],
-    data: data.data || {},
-    actions: data.actions || [],
-    requireInteraction: data.requireInteraction || false,
-    tag: data.tag || 'itetero-notification'
+    body: notification.body || payload.body || 'New notification',
+    icon: notification.icon || '/icon-192.png',
+    badge: notification.badge || '/icon-72.png',
+    data,
+    actions: payload.actions || [],
+    requireInteraction: Boolean(payload.requireInteraction),
+    tag: payload.tag || data.tag || 'itetero-notification'
   };
-
   event.waitUntil(
-    self.registration.showNotification(data.title || 'ITETERO', options)
+    self.registration.showNotification(notification.title || payload.title || 'ITETERO FAMILY', options)
   );
 });
 
@@ -240,27 +245,22 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
-  if (event.action) {
-    // Handle action buttons
-    console.log('Notification action:', event.action);
-  } else {
-    // Default click - open app
-    event.waitUntil(
-      clients.matchAll({ type: 'window', includeUncontrolled: true })
-        .then((clientList) => {
-          // Focus existing window
-          for (const client of clientList) {
-            if (client.url.includes(self.location.origin) && 'focus' in client) {
-              return client.focus();
-            }
+  const target = event.notification.data?.url;
+  const safeTarget = typeof target === 'string' && target.startsWith('/') && !target.startsWith('//')
+    ? target
+    : '/';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true })
+      .then(async clientList => {
+        for (const client of clientList) {
+          if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+            if ('navigate' in client && safeTarget !== '/') await client.navigate(safeTarget);
+            return client.focus();
           }
-          // Open new window
-          if (clients.openWindow) {
-            return clients.openWindow('/');
-          }
-        })
-    );
-  }
+        }
+        return clients.openWindow ? clients.openWindow(safeTarget) : undefined;
+      })
+  );
 });
 
 // Message handling from main thread
