@@ -90,7 +90,9 @@ export class NotificationManager {
     if (!this.messaging) return;
     try {
       if (!('Notification' in window)) return;
-      const permission = await Notification.requestPermission();
+      const permission = Notification.permission === 'default'
+        ? await Notification.requestPermission()
+        : Notification.permission;
       if (permission === 'granted') {
         const registration = await navigator.serviceWorker.ready;
         const token = await getToken(this.messaging, {
