@@ -753,6 +753,23 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------------
+    // FCM device tokens: private to the signed-in member. A trusted backend
+    // uses these tokens to deliver push notifications; clients cannot send
+    // messages to other members or read anyone else's device tokens.
+    // ---------------------------------------------------------------------
+    match /fcmTokens/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow create, update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        isActive() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.tokens is list &&
+        request.resource.data.tokens.size() <= 50 &&
+        request.resource.data.keys().hasOnly(['userId', 'tokens', 'platform', 'updatedAt']);
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // ---------------------------------------------------------------------
     // Notifications
     // ---------------------------------------------------------------------
     match /notifications/{notificationId} {
