@@ -11,8 +11,12 @@ import {
   doc,
   updateDoc,
   writeBatch,
-  serverTimestamp
+  serverTimestamp,
+  setDoc,
+  arrayUnion
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+import { getToken, onMessage } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
 
 export class NotificationManager {
   constructor(messaging, db) {
@@ -88,7 +92,24 @@ export class NotificationManager {
       if (!('Notification' in window)) return;
       const permission = await Notification.requestPermission();
       if (permission === 'granted') {
-        await this.messaging.getToken({ vapidKey: 'YOUR_VAPID_KEY' });
+        const registration = await navigator.serviceWorker.ready;
+        const token = await getToken(this.messaging, {
+          vapidKey: 'BEczvmR_cLw8eZXMIiDpOgH0XmPFXPzsWJHIIMTCtU-SjCmHTQxpKAuq4VtHETnpPv9x6YzYVi_FkS18oW6W0lQ',
+          serviceWorkerRegistration: registration
+        });
+        if (!token) {
+          window.App?.managers.toast?.info('Notifications are not available on this device yet.');
+          return;
+        }
+        const userId = window.App?.userData?.id;
+        if (!userId) return;
+        await setDoc(doc(this.db, 'fcmTokens', userId), {
+          userId,
+          tokens: arrayUnion(token),
+          platform: /android/i.test(navigator.userAgent) ? 'android' : 'web',
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        window.App?.managers.toast?.success('Notifications enabled on this device.');
       }
     } catch (error) {
       console.log('Notification permission error:', error);
@@ -96,8 +117,13 @@ export class NotificationManager {
   }
 
   setupMessagingListener() {
-    if (!this.messaging) return;
-    // Foreground push handling will be enabled when a VAPID key is configured.
+    if (!this.messaging || this.foregroundListenerReady) return;
+    this.foregroundListenerReady = true;
+    onMessage(this.messaging, payload => {
+      const title = payload.notification?.title || payload.data?.title || 'ITETERO FAMILY';
+      const body = payload.notification?.body || payload.data?.body || 'You have a new notification.';
+      window.App?.managers.toast?.info(`${title}: ${body}`);
+    });
   }
 
   isAdmin() {
