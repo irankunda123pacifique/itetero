@@ -120,7 +120,11 @@ function updateUserChrome() {
   App.managers.auth?.cacheUserData?.(userData);
 
   const avatar = userData.profilePicture || '/images/default-avatar.svg';
-  const fullName = userData.fullName || '';\n  const familyName = String(userData.familyName || '').trim();\n  const displayName = familyName && !fullName.toLowerCase().startsWith(familyName.toLowerCase())\n    ? `${familyName} ${fullName}`.trim()\n    : (fullName || familyName);
+  const fullName = userData.fullName || '';
+  const familyName = String(userData.familyName || '').trim();
+  const displayName = familyName && !fullName.toLowerCase().startsWith(familyName.toLowerCase())
+    ? `${familyName} ${fullName}`.trim()
+    : (fullName || familyName);
   const subfamily = userData.subfamily
     ? userData.subfamily.charAt(0).toUpperCase() + userData.subfamily.slice(1)
     : '';
