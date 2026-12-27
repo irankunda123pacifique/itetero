@@ -449,7 +449,6 @@ export class AuthManager {
     const submitBtn = form.querySelector('button[type="submit"]');
     const identifier = form.identifier.value.trim();
     const password = form.password.value;
-    const rememberMe = form.rememberMe?.checked;
 
     if (!identifier || !password) {
       window.App?.managers.toast?.error('Please enter your username or email and password');
@@ -494,10 +493,9 @@ export class AuthManager {
         }
       }
 
-      await setPersistence(
-        this.auth,
-        rememberMe ? browserLocalPersistence : browserSessionPersistence
-      );
+      // Always persist the authenticated session on this device/browser.
+      // Members only leave their account when they explicitly sign out.
+      await setPersistence(this.auth, browserLocalPersistence);
       const credential = await signInWithEmailAndPassword(this.auth, email, password);
 
       if (mapping?.uid && credential.user.uid !== mapping.uid) {
