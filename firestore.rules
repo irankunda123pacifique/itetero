@@ -501,6 +501,21 @@ service cloud.firestore {
         (resource.data.type == 'group' && request.auth.uid == resource.data.get('createdBy', ''));
     }
 
+    // Per-member typing presence is visible only to participants in the chat.
+    match /conversations/{conversationId}/typing/{userId} {
+      allow read: if canAccessConversation(conversationId);
+      allow create, update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        canAccessConversation(conversationId) &&
+        request.resource.data.userId == userId &&
+        request.resource.data.isTyping is bool &&
+        request.resource.data.expiresAt is number &&
+        request.resource.data.keys().hasOnly([
+          'userId', 'displayName', 'isTyping', 'expiresAt', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+    }
+
     // Messages subcollection
     match /conversations/{conversationId}/messages/{messageId} {
       allow read: if canAccessConversation(conversationId);
