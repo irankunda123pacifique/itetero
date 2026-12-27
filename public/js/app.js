@@ -36,7 +36,7 @@ const MANAGER_LOADERS = {
   },
   notifications: async () => {
     const [{ NotificationManager }, messaging] = await Promise.all([
-      import('./modules/notifications.js?v=47'),
+      import('./modules/notifications.js?v=48'),
       getMessagingInstance()
     ]);
     return new NotificationManager(messaging, db);
