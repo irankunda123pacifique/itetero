@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "777814794522",
+    "project_id": "itetero-ffc1d",
+    "storage_bucket": "itetero-ffc1d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:777814794522:android:970148f7eb7ea8cff00ca3",
+        "android_client_info": {
+          "package_name": "com.itetero.family"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBvcPxQU9t5VVpxf5VJFNt5w-s5aYpNtUQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
