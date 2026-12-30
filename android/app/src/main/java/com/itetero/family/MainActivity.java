@@ -1,6 +1,11 @@
 package com.itetero.family;
 
 import android.app.Activity;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.webkit.JavascriptInterface;
+import com.google.firebase.messaging.FirebaseMessaging;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -30,8 +35,12 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(android.graphics.Color.rgb(10, 10, 10));
         getWindow().setNavigationBarColor(android.graphics.Color.BLACK);
 
+        requestNotificationPermission();
+        fetchAndStoreFcmToken();
+
         webView = new WebView(this);
         setContentView(webView);
+        webView.addJavascriptInterface(new AndroidPushBridge(), "ITETEROAndroid");
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -93,6 +102,28 @@ public class MainActivity extends Activity {
 
         if (savedInstanceState != null) webView.restoreState(savedInstanceState);
         else webView.loadUrl(APP_URL);
+    }
+
+    private void requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2001);
+        }
+    }
+
+    private void fetchAndStoreFcmToken() {
+        FirebaseMessaging.getInstance().getToken()
+                .addOnSuccessListener(token -> getSharedPreferences("itetero_push", MODE_PRIVATE)
+                        .edit().putString("fcm_token", token).apply())
+                .addOnFailureListener(error -> android.util.Log.w("ITETERO", "FCM token unavailable", error));
+    }
+
+    private class AndroidPushBridge {
+        @JavascriptInterface
+        public String getFcmToken() {
+            return getSharedPreferences("itetero_push", MODE_PRIVATE)
+                    .getString("fcm_token", "");
+        }
     }
 
     @Override
