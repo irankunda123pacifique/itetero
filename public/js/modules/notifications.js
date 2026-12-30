@@ -87,9 +87,32 @@ export class NotificationManager {
   }
 
   async requestPermission() {
-    if (!this.messaging) return;
     try {
-      if (!('Notification' in window)) return;
+      const userId = window.App?.userData?.id;
+      if (!userId) return;
+
+      // Native Android APK: register its FCM token in the same user document
+      // used by the notification sender. Retry briefly while Firebase creates it.
+      if (window.ITETEROAndroid?.getFcmToken) {
+        let nativeToken = '';
+        for (let attempt = 0; attempt < 8 && !nativeToken; attempt++) {
+          nativeToken = window.ITETEROAndroid.getFcmToken() || '';
+          if (!nativeToken) await new Promise(resolve => setTimeout(resolve, 600));
+        }
+        if (nativeToken) {
+          await setDoc(doc(this.db, 'fcmTokens', userId), {
+            userId,
+            tokens: arrayUnion(nativeToken),
+            platform: 'android',
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+          window.App?.managers.toast?.success('Android notifications enabled on this device.');
+          return;
+        }
+      }
+
+      // Browser and installed PWA push notifications.
+      if (!this.messaging || !('Notification' in window)) return;
       const permission = Notification.permission === 'default'
         ? await Notification.requestPermission()
         : Notification.permission;
@@ -103,8 +126,6 @@ export class NotificationManager {
           window.App?.managers.toast?.info('Notifications are not available on this device yet.');
           return;
         }
-        const userId = window.App?.userData?.id;
-        if (!userId) return;
         await setDoc(doc(this.db, 'fcmTokens', userId), {
           userId,
           tokens: arrayUnion(token),
