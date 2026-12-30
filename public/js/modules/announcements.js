@@ -2,6 +2,8 @@
    Announcements Manager - Premium Announcements Interface
    ========================================================================== */
 
+import { auth } from '../firebase-config.js';
+
 import {
   collection,
   addDoc,
@@ -571,7 +573,34 @@ export class AnnouncementsManager {
   }
 
   async sendNotifications(announcementData) {
-    console.log('Sending notifications for:', announcementData.title);
+    try {
+      const user = auth.currentUser;
+      if (!user) throw new Error('Please sign in again to send notifications.');
+
+      const idToken = await user.getIdToken();
+      const response = await fetch('https://itetero-notifications.paccy322.workers.dev/', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          title: announcementData.title,
+          body: announcementData.content,
+          audience: announcementData.audience
+        })
+      });
+
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || 'Notification delivery failed.');
+      }
+
+      window.App?.managers.toast?.success(`Push notifications sent to ${result.sent} device(s).`);
+    } catch (error) {
+      console.error('Announcement push notification error:', error);
+      window.App?.managers.toast?.error(error.message || 'Announcement published, but push notifications could not be sent.');
+    }
   }
 
   formatSubfamily(subfamily) {
