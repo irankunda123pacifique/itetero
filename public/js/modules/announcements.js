@@ -154,13 +154,6 @@ export class AnnouncementsManager {
                 <span data-i18n="pin_announcement">Pin this announcement</span>
               </label>
             </div>
-            <div class="form-group checkbox-group">
-              <label class="checkbox-wrapper">
-                <input type="checkbox" name="sendNotifications" id="announcement-notifications" checked>
-                <span class="checkmark"></span>
-                <span data-i18n="send_notifications">Send Notifications</span>
-              </label>
-            </div>
             <div class="modal-footer">
               <button type="button" class="btn btn-secondary" data-modal-close data-i18n="cancel">Cancel</button>
               <button type="submit" class="btn btn-accent" data-i18n="publish_announcement">Publish</button>
@@ -460,10 +453,8 @@ export class AnnouncementsManager {
         await addDoc(collection(this.db, 'announcements'), announcementData);
         window.App?.managers.toast?.success('Announcement published');
 
-        // Send notifications if checked
-        if (formData.get('sendNotifications') === 'on') {
-          this.sendNotifications(announcementData);
-        }
+        // Automatically notify the announcement audience after every new publication.
+        this.sendNotifications(announcementData);
       }
       window.App?.managers.modal?.close();
     } catch (error) {
