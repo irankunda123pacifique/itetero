@@ -753,6 +753,20 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------------
+    // Live member presence. Members can read status; each member can only
+    // create or update their own presence document.
+    // ---------------------------------------------------------------------
+    match /presence/{userId} {
+      allow read: if isActive();
+      allow create, update: if isSignedIn() && isActive() &&
+        request.auth.uid == userId &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.online is bool &&
+        request.resource.data.keys().hasOnly(['userId', 'online', 'lastSeen']);
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // ---------------------------------------------------------------------
     // FCM device tokens: private to the signed-in member. A trusted backend
     // uses these tokens to deliver push notifications; clients cannot send
     // messages to other members or read anyone else's device tokens.
