@@ -26,6 +26,7 @@ import {
   writeBatch
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
+import { startMemberPresence, isMemberOnline } from '../utils/presence.js?v=48';
 import { openImageLightbox } from '../utils/lightbox.js?v=47';
 
 export class ChatManager {
@@ -57,6 +58,8 @@ export class ChatManager {
     this.members = null;
     this.membersById = new Map();
     this.membersPromise = null;
+    this.presence = new Map();
+    this.presenceUnsub = null;
     this.searchQueryCache = new Map();
     this.typingListener = null;
     this.typingTimer = null;
@@ -77,6 +80,10 @@ export class ChatManager {
     if (!userData?.id) return;
     // Start tracking immediately from cached/live conversations; default docs
     // are ensured lazily in the background without blocking startup.
+    startMemberPresence(this.db, userData);
+    this.presenceUnsub = onSnapshot(collection(this.db, 'presence'), snapshot => {
+      this.presence = new Map(snapshot.docs.map(item => [item.id, item.data()]));
+    }, error => console.warn('Presence listener failed:', error));
     this.startUnreadTracking(userData);
     this.ensureDefaultConversations(userData).catch(() => {});
   }
@@ -2374,57 +2381,32 @@ export class ChatManager {
   async openChatInfo() {
     const conversationId = this.currentConversation?.id;
     if (!conversationId) return;
-
     try {
       const snap = await getDoc(doc(this.db, 'conversations', conversationId));
       if (!snap.exists()) return;
       const data = snap.data();
       const userData = window.App?.userData;
-      const typeLabels = {
-        whole_family: 'Whole family chat',
-        subfamily: `${this.formatSubfamily(data.subfamilyId)} subfamily chat`,
-        committee: 'Committee members only',
-        private: 'Private conversation',
-        group: 'Group conversation'
-      };
-
-      let title = data.name || typeLabels[data.type] || 'Conversation';
+      const labels = { whole_family: 'Whole family chat', subfamily: this.formatSubfamily(data.subfamilyId) + ' subfamily chat', committee: 'Committee members only', private: 'Private conversation', group: 'Group conversation' };
+      let title = data.name || labels[data.type] || 'Conversation';
       if (data.type === 'whole_family') title = 'ITETERO Family';
       if (data.type === 'subfamily') title = this.formatSubfamily(data.subfamilyId);
       if (data.type === 'committee') title = 'Committee';
-      if (data.type === 'group') title = data.name || 'Group chat';
-
-      const participantsHtml = ['private', 'group'].includes(data.type)
-        ? (data.participants || []).map(id => {
-            const member = this.membersById.get(id);
-            const name = data.participantNames?.[id] || member?.fullName || 'Member';
-            const photo = data.participantPhotos?.[id] || member?.profilePicture || '';
-            return `
-              <li class="chat-info-person">
-                <span class="chat-info-avatar">${photo
-                  ? `<img src="${this.escapeHtml(photo)}" alt="">`
-                  : this.escapeHtml(this.getInitials(name))}</span>
-                <span>${this.escapeHtml(name)}${id === userData?.id ? ' (you)' : ''}</span>
-              </li>
-            `;
-          }).join('')
-        : '';
-
-      window.App?.managers.modal?.open(`
-        <div class="chat-info">
-          <div class="chat-info-head">
-            <h3>${this.escapeHtml(title)}</h3>
-            <p>${this.escapeHtml(typeLabels[data.type] || 'Conversation')}</p>
-          </div>
-          ${participantsHtml ? `<ul class="chat-info-people">${participantsHtml}</ul>` : ''}
-          <p class="form-hint">Messages can be edited or deleted by their author within 2 minutes of sending.</p>
-        </div>
-      `, { title: 'Conversation info' });
-    } catch (error) {
-      console.warn('Could not open chat info:', error);
-    }
+      let people = [];
+      if (['private', 'group'].includes(data.type)) {
+        people = (data.participants || []).map(id => { const m = this.membersById.get(id) || {}; return { id, name: data.participantNames?.[id] || m.fullName || 'Member', photo: data.participantPhotos?.[id] || m.profilePicture || '', role: m.familyRole || '' }; });
+      } else {
+        const snapPeople = await getDocs(query(collection(this.db, 'member_directory'), where('directoryVisible', '==', true), where('profileVisibility', '==', 'public'), limit(300)));
+        people = snapPeople.docs.map(item => ({ id: item.id, ...item.data() })).filter(m => data.type === 'whole_family' || (data.type === 'subfamily' && (m.subfamily || m.subfamilyId) === data.subfamilyId) || (data.type === 'committee' && m.committeeMember === true)).map(m => ({ id: m.id, name: m.fullName || m.familyName || 'Member', photo: m.profilePicture || '', role: m.familyRole || m.roleInFamily || '' }));
+      }
+      people.sort((a,b) => a.name.localeCompare(b.name));
+      const rows = people.map(person => {
+        const online = isMemberOnline(this.presence, person.id);
+        const avatar = person.photo ? '<img src="' + this.escapeHtml(person.photo) + '" alt="">' : this.escapeHtml(this.getInitials(person.name));
+        return '<li class="chat-info-person"><span class="chat-info-avatar">' + avatar + '</span><span class="chat-info-person-name">' + this.escapeHtml(person.name) + (person.id === userData?.id ? ' (you)' : '') + '<small style="display:flex;align-items:center;gap:5px;color:var(--text-secondary);font-size:11px;margin-top:3px;"><i style="width:7px;height:7px;border-radius:50%;background:' + (online ? '#22c55e' : '#9ca3af') + ';display:inline-block;"></i>' + (online ? 'Online' : 'Offline') + (person.role ? ' · ' + this.escapeHtml(person.role) : '') + '</small></span></li>';
+      }).join('');
+      window.App?.managers.modal?.open('<div class="chat-info"><div class="chat-info-head"><h3>' + this.escapeHtml(title) + '</h3><p>' + this.escapeHtml(labels[data.type] || 'Conversation') + '</p></div><p class="form-hint">' + people.length + ' ' + (people.length === 1 ? 'member' : 'members') + '</p>' + (rows ? '<ul class="chat-info-people">' + rows + '</ul>' : '<p class="form-hint">No members found.</p>') + '<p class="form-hint">Online status updates while members use ITETERO.</p></div>', { title: 'Conversation info' });
+    } catch (error) { console.warn('Could not open chat info:', error); window.App?.managers.toast?.error('Could not load chat members'); }
   }
-
   showMessageContextMenu(messageEl, x, y) {
     if (!messageEl) return;
     document.querySelectorAll('.message.actions-open').forEach(item => item.classList.remove('actions-open'));
@@ -2482,6 +2464,8 @@ export class ChatManager {
       try { this.mediaRecorder.stop(); } catch { /* already stopped */ }
       this.mediaRecorder = null;
     }
+    this.presenceUnsub?.();
+    this.presenceUnsub = null;
     this.stopTypingPresence();
     if (this.typingListener) { this.typingListener(); this.typingListener = null; }
     if (this.typingExpiryInterval) { clearInterval(this.typingExpiryInterval); this.typingExpiryInterval = null; }
