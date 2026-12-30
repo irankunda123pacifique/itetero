@@ -11,8 +11,10 @@ import {
   query,
   startAfter,
   where,
-  writeBatch
+  writeBatch,
+  onSnapshot
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { startMemberPresence, isMemberOnline } from '../utils/presence.js?v=48';
 import { openImageLightbox } from '../utils/lightbox.js?v=46';
 import { startChatWithMember } from '../utils/start-chat.js?v=46';
 import { buildDirectoryEntry } from '../utils/directory-entry.js?v=46';
@@ -39,6 +41,8 @@ export class DirectoryManager {
     this.searchTimer = null;
     this.loading = false;
     this.directoryBackfillDone = false;
+    this.presence = new Map();
+    this.presenceUnsub = null;
   }
 
   async getContent() {
@@ -186,11 +190,18 @@ export class DirectoryManager {
       if (member) this.showMember(member);
     });
 
+    startMemberPresence(this.db, window.App?.userData);
+    this.presenceUnsub = onSnapshot(collection(this.db, 'presence'), snapshot => {
+      this.presence = new Map(snapshot.docs.map(item => [item.id, item.data()]));
+      this.applyFilters();
+    }, error => console.warn('Presence listener failed:', error));
     await this.reload();
   }
 
   cleanup() {
     clearTimeout(this.searchTimer);
+    this.presenceUnsub?.();
+    this.presenceUnsub = null;
   }
 
   allowedVisibilities() {
@@ -523,6 +534,7 @@ export class DirectoryManager {
     const committee = member.committeeMember === true;
     const position = member.committeePosition || (committee ? 'Committee member' : '');
     const picture = member.profilePicture || '/images/default-avatar.svg';
+    const online = isMemberOnline(this.presence, member.id);
 
     return `
       <article class="directory-card card card-interactive" data-directory-member="${this.escapeHtml(member.id)}" tabindex="0" role="button" aria-label="View ${this.escapeHtml(this.formatMemberName(member))}">
@@ -535,6 +547,7 @@ export class DirectoryManager {
         <div class="directory-card-body">
           <h3 class="directory-name">${this.escapeHtml(this.formatMemberName(member))}</h3>
           <p class="directory-role">${this.escapeHtml(role)}</p>
+          <p style="display:flex;align-items:center;gap:6px;font-size:12px;margin:4px 0 8px;color:var(--text-secondary);"><span title="${online ? 'Online' : 'Offline'}" style="width:8px;height:8px;border-radius:50%;background:${online ? '#22c55e' : '#9ca3af'};display:inline-block;flex:0 0 8px;"></span>${online ? 'Online' : 'Offline'}</p>
           <div class="directory-badges">
             <span class="subfamily-badge ${this.escapeHtml(member.subfamily || '')}">${this.escapeHtml(subfamily || 'No subfamily')}</span>
             ${committee ? `<span class="directory-position">${this.escapeHtml(position)}</span>` : `<span class="directory-status">Approved member</span>`}
