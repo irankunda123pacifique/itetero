@@ -85,6 +85,7 @@ export class ChatManager {
     startMemberPresence(this.db, userData);
     this.presenceUnsub = onSnapshot(collection(this.db, 'presence'), snapshot => {
       this.presence = new Map(snapshot.docs.map(item => [item.id, item.data()]));
+      this.renderHeaderOnlineDot();
     }, error => console.warn('Presence listener failed:', error));
     this.startUnreadTracking(userData);
     this.ensureDefaultConversations(userData).catch(() => {});
@@ -512,26 +513,70 @@ export class ChatManager {
     } catch (error) { console.debug('Could not clear typing presence:', error); }
   }
 
+  renderHeaderOnlineDot() {
+    const dot = document.getElementById('chat-online-dot');
+    if (!dot || !this.currentConversation) return;
+    const conv = this.conversationCache.get(this.currentConversation.id) || {};
+    const me = window.App?.userData?.id;
+    const otherId = (conv.participants || []).find(id => id !== me);
+    const online = Boolean(otherId && isMemberOnline(this.presence, otherId));
+    dot.classList.toggle('online', online);
+    dot.classList.toggle('offline', !online);
+    dot.title = online ? 'Online' : 'Offline';
+    dot.setAttribute('aria-label', online ? 'Online' : 'Offline');
+  }
+
+  renderTypingAvatars(snapshot) {
+    const list = document.getElementById('messages-list');
+    if (!list) return;
+    list.querySelector('.chat-typing-avatars')?.remove();
+    const me = window.App?.userData?.id;
+    const typing = (snapshot?.docs || []).map(doc => ({ id: doc.id, ...doc.data() }))
+      .filter(item => item.userId !== me && item.isTyping === true && Number(item.expiresAt || 0) > Date.now());
+    if (!typing.length) return;
+    const row = document.createElement('div');
+    row.className = 'chat-typing-avatars';
+    typing.forEach(item => {
+      const member = this.membersById.get(item.userId);
+      const person = document.createElement('div');
+      person.className = 'chat-typing-person';
+      const avatar = document.createElement('div');
+      avatar.className = 'chat-typing-avatar';
+      const photo = member?.profilePicture || '';
+      if (photo) {
+        const img = document.createElement('img');
+        img.src = photo; img.alt = ''; img.loading = 'lazy';
+        avatar.appendChild(img);
+      } else {
+        avatar.textContent = (member?.familyName || member?.fullName || item.displayName || 'M').charAt(0).toUpperCase();
+      }
+      const dots = document.createElement('span');
+      dots.className = 'typing-dots';
+      dots.innerHTML = '<i></i><i></i><i></i>';
+      person.append(avatar, dots);
+      row.appendChild(person);
+    });
+    list.appendChild(row);
+    list.scrollTop = list.scrollHeight;
+  }
+
   startTypingListener(conversationId) {
     if (this.typingListener) this.typingListener();
     if (this.typingExpiryInterval) clearInterval(this.typingExpiryInterval);
-    const indicator = document.getElementById('chat-typing-indicator');
-    if (indicator) { indicator.hidden = true; indicator.textContent = ''; }
     let latestSnapshot = null;
     const render = snapshot => {
       if (this.currentConversation?.id !== conversationId) return;
-      const me = window.App?.userData?.id;
-      const names = snapshot.docs.map(item => item.data()).filter(item => item.userId !== me && item.isTyping === true && Number(item.expiresAt || 0) > Date.now()).map(item => item.displayName || 'A member').slice(0, 3);
-      const target = document.getElementById('chat-typing-indicator');
-      if (!target) return;
-      if (!names.length) { target.hidden = true; target.textContent = ''; return; }
-      target.hidden = false;
-      const label = names.length === 1 ? names[0] + ' is typing' : names.length === 2 ? names.join(' and ') + ' are typing' : 'Several people are typing';
-      target.innerHTML = '<span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><span></span>';
-      target.querySelector('span:last-child').textContent = label + '…';
+      latestSnapshot = snapshot;
+      this.renderTypingAvatars(snapshot);
     };
-    this.typingListener = onSnapshot(collection(this.db, 'conversations', conversationId, 'typing'), snapshot => { latestSnapshot = snapshot; render(snapshot); }, error => console.debug('Typing listener unavailable:', error));
-    this.typingExpiryInterval = setInterval(() => { if (latestSnapshot) render(latestSnapshot); }, 1500);
+    this.typingListener = onSnapshot(
+      collection(this.db, 'conversations', conversationId, 'typing'),
+      snapshot => render(snapshot),
+      error => console.debug('Typing listener unavailable:', error)
+    );
+    this.typingExpiryInterval = setInterval(() => {
+      if (latestSnapshot) render(latestSnapshot);
+    }, 1500);
   }
 
   updateSendButtonState() {
@@ -1114,6 +1159,7 @@ export class ChatManager {
     if (this.currentConversation?.id && this.currentConversation.id !== conversationId) this.stopTypingPresence();
     this.currentConversation = { id: conversationId };
     this.startTypingListener(conversationId);
+    this.renderHeaderOnlineDot();
 
     // Update UI
     document.querySelectorAll('.conversation-item').forEach(item => {
@@ -1175,6 +1221,7 @@ export class ChatManager {
   applyConversationHeader(data) {
     const titleEl = document.getElementById('chat-title');
     const subtitleEl = document.getElementById('chat-subtitle');
+    this.renderHeaderOnlineDot();
     const avatarEl = document.getElementById('chat-avatar');
 
     if (titleEl) {
