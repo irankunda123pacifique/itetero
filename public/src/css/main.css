@@ -7340,3 +7340,11 @@ textarea:focus-visible,
     display: none;
   }
 }
+
+
+/* ITETERO is distributed as an Android APK; hide browser/PWA install entry points. */
+[data-install-app],
+[data-install-guide],
+[data-install-app-desc] {
+  display: none !important;
+}
