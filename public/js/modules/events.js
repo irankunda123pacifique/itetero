@@ -19,6 +19,7 @@ import {
   arrayRemove
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { hasPermission } from '../utils/permissions.js?v=46';
+import { sendIteteroPush } from '../utils/push-notifications.js?v=1';
 
 export class EventsManager {
   constructor(db, storage) {
@@ -446,8 +447,9 @@ export class EventsManager {
         });
         window.App?.managers.toast?.success('Event updated');
       } else {
-        await addDoc(collection(this.db, 'events'), eventData);
+        const eventRef = await addDoc(collection(this.db, 'events'), eventData);
         window.App?.managers.toast?.success('Event created');
+        sendIteteroPush({ type: 'event', eventId: eventRef.id }).catch(error => console.warn('Event push notification could not be sent:', error));
       }
       window.App?.managers.modal?.close();
     } catch (error) {
