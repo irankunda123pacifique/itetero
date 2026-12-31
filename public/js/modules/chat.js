@@ -792,10 +792,16 @@ export class ChatManager {
     const { title, avatar, avatarUrl, avatarBg, avatarColor } = this.getConversationDisplay(conv, userData);
 
     let messagePreview = '';
-    if (lastMessage.content || lastMessage.deleted) {
+    const hasLastMessage = Boolean(lastMessage.createdAt || lastMessage.senderId || lastMessage.messageType || lastMessage.deleted);
+    if (hasLastMessage) {
       const senderName = lastMessage.senderId === userData.id ? 'You' : (lastMessage.senderName || 'Someone');
       messagePreview = `${senderName}: ${this.getMessagePreview(lastMessage)}`;
     }
+
+    const previewText = this.escapeHtml(messagePreview || 'No messages yet');
+    const previewMarkup = unreadCount > 0
+      ? `<strong class="conv-preview-text conv-preview-unread">${previewText}</strong>`
+      : `<span class="conv-preview-text">${previewText}</span>`;
 
     return `
       <article class="conversation-item ${isActive ? 'active' : ''} ${unreadCount > 0 ? 'has-unread' : ''}" data-conversation-id="${conv.id}" data-type="${conv.type}" style="${isActive ? 'background: var(--accent-gold-bg); border-left: 3px solid var(--accent-gold);' : ''}">
@@ -808,7 +814,7 @@ export class ChatManager {
             <time>${time}</time>
           </div>
           <div class="conv-preview">
-            <p>${this.escapeHtml(messagePreview || 'No messages yet')}</p>
+            <p>${previewMarkup}</p>
           </div>
         </div>
         ${unreadCount > 0 ? `<span class="unread-badge">${unreadCount > 99 ? '99+' : unreadCount}</span>` : ''}
