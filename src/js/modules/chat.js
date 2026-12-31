@@ -951,6 +951,7 @@ export class ChatManager {
       await setDoc(doc(this.db, 'conversations', conversationId, 'typing', user.id), {
         userId: user.id,
         displayName: user.fullName || user.username || 'A member',
+        profilePicture: user.profilePicture || '',
         isTyping: Boolean(isTyping),
         isOnline: true,
         expiresAt: Date.now() + 60000,
@@ -970,6 +971,7 @@ export class ChatManager {
         await setDoc(statusRef, {
           userId: user.id,
           displayName: user.fullName || user.username || 'A member',
+          profilePicture: user.profilePicture || '',
           isTyping: false,
           isOnline: true,
           expiresAt: Date.now() + 60000,
@@ -993,6 +995,7 @@ export class ChatManager {
           }
         });
         this.renderChatPresence();
+        this.renderTypingAvatars();
       },
       error => console.warn('Chat presence listener error:', error)
     );
@@ -1004,27 +1007,55 @@ export class ChatManager {
     if (!el || !this.currentConversation) return;
     const user = window.App?.userData;
     const active = [...this.typingState.values()];
-    const typing = active.filter(item => item.isTyping);
     const conversation = this.conversationCache.get(this.currentConversation.id) || {};
     const isPrivate = conversation.type === 'private';
-    if (typing.length) {
-      const names = typing.slice(0, 2).map(item => this.escapeHtml((item.displayName || 'Someone').split(' ')[0]));
-      const label = typing.length > 2 ? `${names.join(', ')} and others are typing` :
-        `${names.join(' and ')} ${typing.length === 1 ? 'is' : 'are'} typing`;
-      el.innerHTML = `<span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${label}</span>`;
-      el.classList.add('is-typing');
-      return;
-    }
-    el.classList.remove('is-typing');
+    let online = false;
     if (isPrivate) {
       const otherId = (conversation.participants || []).find(id => id !== user?.id);
       const other = otherId ? this.typingState.get(otherId) : null;
-      const online = Boolean(other?.isOnline && Number(other.expiresAt || 0) > Date.now());
-      el.innerHTML = `<span class="presence-dot ${online ? 'online' : 'offline'}"></span>${online ? 'Online' : 'Offline'}`;
+      online = Boolean(other?.isOnline && Number(other.expiresAt || 0) > Date.now());
     } else {
-      const onlineCount = active.filter(item => item.isOnline && Number(item.expiresAt || 0) > Date.now()).length;
-      el.innerHTML = `<span class="presence-dot ${onlineCount ? 'online' : 'offline'}"></span>${onlineCount ? `${onlineCount} online` : 'No one else online'}`;
+      online = active.some(item => item.isOnline && Number(item.expiresAt || 0) > Date.now());
     }
+    el.innerHTML = `<span class="presence-dot ${online ? 'online' : 'offline'}" title="${online ? 'Online' : 'Offline'}" aria-label="${online ? 'Online' : 'Offline'}"></span>`;
+    el.classList.toggle('is-online', online);
+    el.classList.remove('is-typing');
+  }
+
+  renderTypingAvatars() {
+    const list = document.getElementById('messages-list');
+    if (!list) return;
+    list.querySelector('.chat-typing-avatars')?.remove();
+    const typing = [...this.typingState.entries()].filter(([, item]) => item.isTyping);
+    if (!typing.length) return;
+    const row = document.createElement('div');
+    row.className = 'chat-typing-avatars';
+    row.setAttribute('aria-label', 'Someone is typing');
+    typing.forEach(([userId, item]) => {
+      const member = this.membersById.get(userId);
+      const photo = item.profilePicture || member?.profilePicture || '';
+      const person = document.createElement('div');
+      person.className = 'chat-typing-person';
+      const avatar = document.createElement('div');
+      avatar.className = 'chat-typing-avatar';
+      if (photo) {
+        const img = document.createElement('img');
+        img.src = photo;
+        img.alt = '';
+        img.loading = 'lazy';
+        avatar.appendChild(img);
+      } else {
+        avatar.textContent = (item.displayName || 'M').charAt(0).toUpperCase();
+      }
+      const dots = document.createElement('span');
+      dots.className = 'typing-dots';
+      dots.setAttribute('aria-hidden', 'true');
+      dots.innerHTML = '<i></i><i></i><i></i>';
+      person.append(avatar, dots);
+      row.appendChild(person);
+    });
+    list.appendChild(row);
+    list.scrollTop = list.scrollHeight;
   }
 
   stopTypingTracking() {
