@@ -10,6 +10,8 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 import { updateInstallButtons } from '../utils/install.js?v=46';
+import { auth } from '../firebase-config.js';
+import { EmailAuthProvider, reauthenticateWithCredential } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 export class SettingsManager {
   constructor(db, storage) {
@@ -21,7 +23,7 @@ export class SettingsManager {
     const userData = window.App?.userData;
     if (!userData) return '<div class="card"><div class="card-body"><p>Please sign in</p></div></div>';
 
-    const currentTheme = document.documentElement.dataset.theme || 'system';
+    const currentTheme = localStorage.getItem('itetero_theme') || 'system';
     const currentLanguage = localStorage.getItem('itetero_language') || 'en';
 
     return `
@@ -32,8 +34,8 @@ export class SettingsManager {
             <h3 class="section-title" data-i18n="theme">Theme</h3>
             <p class="section-subtitle" data-i18n="theme_desc">Choose your preferred color scheme</p>
           </div>
-          <div class="settings-options">
-            <div class="setting-option card card-interactive ${currentTheme === 'light' ? 'active' : ''}" data-theme="light">
+          <div class="settings-options theme-options-row">
+            <div class="setting-option theme-option-card card card-interactive ${currentTheme === 'light' ? 'active' : ''}" data-theme="light">
               <div class="setting-info">
                 <div class="setting-icon" style="background: linear-gradient(135deg, var(--color-white), var(--color-gray-100)); border: 1px solid var(--border-primary)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
@@ -257,15 +259,7 @@ export class SettingsManager {
         option.classList.add('active');
         option.querySelector('input').checked = true;
 
-        if (theme === 'system') {
-          localStorage.removeItem('itetero_theme');
-          const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-          document.documentElement.setAttribute('data-theme', systemTheme);
-        } else {
-          localStorage.setItem('itetero_theme', theme);
-          document.documentElement.setAttribute('data-theme', theme);
-        }
-        window.App?.managers.theme?.updateToggleButton();
+        window.App?.managers.theme?.setTheme(theme);
       });
     });
 
@@ -338,21 +332,47 @@ export class SettingsManager {
   }
 
   async deleteAccount() {
-    const confirmed = await window.App?.managers.modal?.confirm(
-      'Are you sure you want to permanently delete your account? This action cannot be undone.',
-      { title: 'Delete Account', danger: true, confirmText: 'Delete Account' }
-    );
+    const user = auth.currentUser;
+    if (!user?.email) {
+      window.App?.managers.toast?.error('Please sign in with your email account before requesting deletion.');
+      return;
+    }
 
+    const password = await window.App?.managers.modal?.prompt(
+      'For your security, re-enter your current account password to continue.',
+      { title: 'Verify Your Password', type: 'password', placeholder: 'Current password', confirmText: 'Verify' }
+    );
+    if (!password) return;
+
+    try {
+      const credential = EmailAuthProvider.credential(user.email, password);
+      await reauthenticateWithCredential(user, credential);
+    } catch (error) {
+      console.warn('Account deletion password verification failed:', error);
+      const message = error?.code === 'auth/too-many-requests'
+        ? 'Too many attempts. Please wait and try again later.'
+        : 'The password is incorrect. Your account has not been changed.';
+      window.App?.managers.toast?.error(message);
+      return;
+    }
+
+    const confirmed = await window.App?.managers.modal?.confirm(
+      'Are you sure you want to request permanent deletion of your ITETERO account? This cannot be undone.',
+      { title: 'Delete Account', danger: true, confirmText: 'Continue' }
+    );
     if (!confirmed) return;
 
-    const doubleConfirmed = await window.App?.managers.modal?.confirm(
-      'This will permanently delete all your data, messages, photos, and access. Type "DELETE" to confirm.',
-      { title: 'Confirm Deletion', danger: true, confirmText: 'Delete', cancelText: 'Cancel' }
+    const confirmationText = await window.App?.managers.modal?.prompt(
+      'Type DELETE to confirm that you understand this request is permanent.',
+      { title: 'Final Confirmation', placeholder: 'Type DELETE', confirmText: 'Confirm deletion' }
     );
+    if (confirmationText !== 'DELETE') {
+      window.App?.managers.toast?.info('Deletion cancelled. Your account is unchanged.');
+      return;
+    }
 
-    if (!doubleConfirmed) return;
-
-    // Implementation would call a Cloud Function to delete the user account
-    window.App?.managers.toast?.error('Account deletion requires admin assistance. Please contact support.');
+    // A secure server-side deletion endpoint is required to remove the account
+    // and its related family content without leaving orphaned records.
+    window.App?.managers.toast?.error('Password verified. Permanent deletion is not yet available in the app. Please contact ITETERO support to complete the request.');
   }
 }
