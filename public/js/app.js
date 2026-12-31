@@ -73,7 +73,7 @@ const MANAGER_LOADERS = {
     return new ProfileManager(db, null);
   },
   settings: async () => {
-    const { SettingsManager } = await import('./modules/settings.js?v=48');
+    const { SettingsManager } = await import('./modules/settings.js?v=49');
     return new SettingsManager(db, null);
   },
   familyInfo: async () => {
