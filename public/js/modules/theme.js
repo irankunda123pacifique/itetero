@@ -4,7 +4,7 @@
 
 export class ThemeManager {
   constructor() {
-    this.currentTheme = localStorage.getItem('itetero_theme') || 'dark';
+    this.currentTheme = localStorage.getItem('itetero_theme') || 'system';
     this.init();
   }
 
@@ -12,17 +12,26 @@ export class ThemeManager {
     // Apply saved theme (black & gray is the default look)
     this.applyTheme(this.currentTheme);
 
+    // Follow the device appearance while System mode is selected.
+    this.systemPreference = window.matchMedia('(prefers-color-scheme: dark)');
+    this.systemPreference.addEventListener?.('change', () => {
+      if (this.currentTheme === 'system') {
+        this.applyTheme('system');
+        this.updateToggleButton();
+      }
+    });
+
     // Update toggle button icon
     this.updateToggleButton();
   }
 
   toggle() {
-    const newTheme = this.currentTheme === 'light' ? 'dark' : 'light';
-    this.setTheme(newTheme);
+    const activeTheme = this.resolveTheme(this.currentTheme);
+    this.setTheme(activeTheme === 'light' ? 'dark' : 'light');
   }
 
   setTheme(theme) {
-    if (theme !== 'light' && theme !== 'dark') return;
+    if (!['light', 'dark', 'system'].includes(theme)) return;
 
     this.currentTheme = theme;
     localStorage.setItem('itetero_theme', theme);
@@ -30,8 +39,15 @@ export class ThemeManager {
     this.updateToggleButton();
   }
 
+  resolveTheme(theme) {
+    if (theme === 'system') {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    return theme;
+  }
+
   applyTheme(theme) {
-    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.setAttribute('data-theme', this.resolveTheme(theme));
     this.currentTheme = theme;
   }
 
@@ -41,7 +57,7 @@ export class ThemeManager {
       const sunIcon = toggleBtn.querySelector('.sun-icon');
       const moonIcon = toggleBtn.querySelector('.moon-icon');
 
-      if (this.currentTheme === 'dark') {
+      if (this.resolveTheme(this.currentTheme) === 'dark') {
         sunIcon?.classList.add('hidden');
         moonIcon?.classList.remove('hidden');
       } else {
