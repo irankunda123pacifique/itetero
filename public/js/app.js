@@ -47,13 +47,13 @@ const MANAGER_LOADERS = {
   },
   gallery: async () => {
     const [{ GalleryManager }, storage] = await Promise.all([
-      import('./modules/gallery.js?v=64'),
+      import('./modules/gallery.js?v=65'),
       getStorageInstance()
     ]);
     return new GalleryManager(db, storage);
   },
   events: async () => {
-    const { EventsManager } = await import('./modules/events.js?v=47');
+    const { EventsManager } = await import('./modules/events.js?v=48');
     return new EventsManager(db, null);
   },
   announcements: async () => {
