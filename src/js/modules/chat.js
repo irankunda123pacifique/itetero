@@ -532,17 +532,12 @@ export class ChatManager {
       return;
     }
 
-    const groups = [
-      { id: 'family', title: 'ITETERO Family', items: visible.filter(conv => conv.type !== 'private') },
-      { id: 'private', title: 'Family Members', items: visible.filter(conv => conv.type === 'private') }
-    ].filter(group => group.items.length);
-
-    container.innerHTML = groups.map(group => `
-      <section class="conv-group" data-group="${group.id}">
-        <h5 class="conv-group-title">${group.title}</h5>
-        ${group.items.map(conv => this.renderConversationItem(conv, userData)).join('')}
-      </section>
-    `).join('');
+    // Keep every conversation in one globally sorted list. This lets the
+    // most recently active private, family, subfamily or committee chat move
+    // above older conversations instead of being trapped in a separate group.
+    container.innerHTML = visible
+      .map(conv => this.renderConversationItem(conv, userData))
+      .join('');
   }
 
   applyConversationFilters(conversations, userData) {
