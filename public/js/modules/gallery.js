@@ -578,7 +578,7 @@ export class GalleryManager {
           url = await getDownloadURL(storageRef);
         }
 
-        await addDoc(collection(this.db, 'gallery_media'), {
+        const mediaRef = await addDoc(collection(this.db, 'gallery_media'), {
           url,
           thumbnailUrl: url,
           type: file.type.startsWith('video/') ? 'video' : 'image',
@@ -591,6 +591,9 @@ export class GalleryManager {
           createdAt: serverTimestamp()
         });
 
+        if (uploaded === 0) {
+          sendIteteroPush({ type: 'gallery', galleryId: mediaRef.id }).catch(error => console.warn('Gallery push notification could not be sent:', error));
+        }
         uploaded += 1;
         if (submitBtn && files.length > 1) {
           submitBtn.textContent = `Uploading ${uploaded}/${files.length}...`;
