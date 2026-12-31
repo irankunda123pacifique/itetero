@@ -31,7 +31,7 @@ const MANAGER_LOADERS = {
     return new DashboardManager(db, null);
   },
   chat: async () => {
-    const { ChatManager } = await import('./modules/chat.js?v=59');
+    const { ChatManager } = await import('./modules/chat.js?v=60');
     return new ChatManager(db, null);
   },
   notifications: async () => {
