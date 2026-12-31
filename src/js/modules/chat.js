@@ -962,7 +962,6 @@ export class ChatManager {
   }
 
   startTypingTracking(conversationId) {
-    this.stopTypingTracking();
     const user = window.App?.userData;
     if (!user?.id) return;
     const statusRef = doc(this.db, 'conversations', conversationId, 'typing', user.id);
@@ -1066,6 +1065,7 @@ export class ChatManager {
       if (!docSnap.exists()) return;
 
       const data = docSnap.data();
+      this.conversationCache.set(conversationId, { id: conversationId, ...data });
       const titleEl = document.getElementById('chat-title');
       const subtitleEl = document.getElementById('chat-subtitle');
       const avatarEl = document.getElementById('chat-avatar');
@@ -1090,6 +1090,8 @@ export class ChatManager {
         else if (data.type === 'whole_family') subtitle = 'Whole family chat';
         subtitleEl.textContent = subtitle;
       }
+
+      this.renderChatPresence();
 
       if (avatarEl) {
         const otherId = data.type === 'private'
@@ -1440,6 +1442,8 @@ export class ChatManager {
 
       this.replyTarget = null;
       this.hideReplyPreview();
+      clearTimeout(this.typingStopTimer);
+      this.setTypingState(false);
       input.value = '';
       input.style.height = 'auto';
       this.updateSendButtonState();
