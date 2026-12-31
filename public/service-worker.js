@@ -44,7 +44,6 @@ const STATIC_ASSETS = [
   '/js/modules/committee.js',
   '/js/utils/directory-entry.js',
   '/js/utils/image.js',
-  '/js/utils/format.js',
   '/favicon.svg'
 ];
 
