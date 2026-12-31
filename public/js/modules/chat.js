@@ -28,6 +28,7 @@ import {
 
 import { startMemberPresence, isMemberOnline } from '../utils/presence.js?v=48';
 import { openImageLightbox } from '../utils/lightbox.js?v=47';
+import { sendIteteroPush } from '../utils/push-notifications.js?v=1';
 
 export class ChatManager {
   constructor(db, storage) {
@@ -1556,7 +1557,14 @@ export class ChatManager {
         } : null
       };
 
-      await addDoc(collection(this.db, 'conversations', conversationId, 'messages'), messageData);
+      const messageRef = await addDoc(collection(this.db, 'conversations', conversationId, 'messages'), messageData);
+      sendIteteroPush({
+        type: 'message',
+        conversationId,
+        messageId: messageRef.id,
+        title: userData.fullName || 'New ITETERO message',
+        body: content
+      }).catch(error => console.warn('Message push notification could not be sent:', error));
 
       await updateDoc(doc(this.db, 'conversations', conversationId), {
         lastMessage: {
@@ -2203,7 +2211,14 @@ export class ChatManager {
     };
 
     try {
-      await addDoc(collection(this.db, 'conversations', this.currentConversation.id, 'messages'), messageData);
+      const messageRef = await addDoc(collection(this.db, 'conversations', this.currentConversation.id, 'messages'), messageData);
+      sendIteteroPush({
+        type: 'message',
+        conversationId: this.currentConversation.id,
+        messageId: messageRef.id,
+        title: userData.fullName || 'New ITETERO message',
+        body: messageType === 'image' ? 'Sent a photo' : (fileName ? 'Sent an attachment' : 'New message')
+      }).catch(error => console.warn('Attachment push notification could not be sent:', error));
       await updateDoc(doc(this.db, 'conversations', this.currentConversation.id), {
         lastMessage: { ...messageData, createdAt: new Date() },
         updatedAt: serverTimestamp()
