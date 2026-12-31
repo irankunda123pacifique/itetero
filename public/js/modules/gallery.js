@@ -377,6 +377,9 @@ export class GalleryManager {
           <p>${first.caption ? this.escapeHtml(first.caption) : ''}</p>
           <span class="media-meta">${this.escapeHtml(first.uploaderUsername || 'ITETERO member')} • ${this.formatRelativeTime(first.createdAt)}</span>
         </div>
+        <div class="media-footer">
+          ${this.renderLikeButton(first, 'btn btn-ghost media-like media-like-inline')}
+        </div>
       </div>
     `;
   }
@@ -411,6 +414,9 @@ export class GalleryManager {
         <div class="media-caption">
           <p>${this.escapeHtml(item.caption || '')}</p>
           <span class="media-meta">${this.escapeHtml(item.uploaderUsername || 'ITETERO member')} • ${this.formatRelativeTime(item.createdAt)}</span>
+        </div>
+        <div class="media-footer">
+          ${this.renderLikeButton(item, 'btn btn-ghost media-like media-like-inline')}
         </div>
       </div>
     `;
