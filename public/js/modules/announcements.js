@@ -3,6 +3,7 @@
    ========================================================================== */
 
 import { auth } from '../firebase-config.js';
+import { sendIteteroPush } from '../utils/push-notifications.js?v=1';
 
 import {
   collection,
@@ -450,11 +451,11 @@ export class AnnouncementsManager {
         await updateDoc(doc(this.db, 'announcements', form.dataset.announcementId), updates);
         window.App?.managers.toast?.success('Announcement updated');
       } else {
-        await addDoc(collection(this.db, 'announcements'), announcementData);
+        const announcementRef = await addDoc(collection(this.db, 'announcements'), announcementData);
         window.App?.managers.toast?.success('Announcement published');
 
-        // Automatically notify the announcement audience after every new publication.
-        this.sendNotifications(announcementData);
+        // Send a push only after Firestore confirms the announcement exists.
+        this.sendNotifications(announcementData, announcementRef.id);
       }
       window.App?.managers.modal?.close();
     } catch (error) {
@@ -563,30 +564,14 @@ export class AnnouncementsManager {
     }
   }
 
-  async sendNotifications(announcementData) {
+  async sendNotifications(announcementData, announcementId) {
     try {
-      const user = auth.currentUser;
-      if (!user) throw new Error('Please sign in again to send notifications.');
-
-      const idToken = await user.getIdToken();
-      const response = await fetch('https://itetero-notifications.paccy322.workers.dev/', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${idToken}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          title: announcementData.title,
-          body: announcementData.content,
-          audience: announcementData.audience
-        })
+      const result = await sendIteteroPush({
+        type: 'announcement',
+        announcementId,
+        title: announcementData.title,
+        body: announcementData.content
       });
-
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.success) {
-        throw new Error(result.error || 'Notification delivery failed.');
-      }
-
       window.App?.managers.toast?.success(`Push notifications sent to ${result.sent} device(s).`);
     } catch (error) {
       console.error('Announcement push notification error:', error);
