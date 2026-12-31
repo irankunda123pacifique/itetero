@@ -31,7 +31,7 @@ const MANAGER_LOADERS = {
     return new DashboardManager(db, null);
   },
   chat: async () => {
-    const { ChatManager } = await import('./modules/chat.js?v=57');
+    const { ChatManager } = await import('./modules/chat.js?v=58');
     return new ChatManager(db, null);
   },
   notifications: async () => {
@@ -57,7 +57,7 @@ const MANAGER_LOADERS = {
     return new EventsManager(db, null);
   },
   announcements: async () => {
-    const { AnnouncementsManager } = await import('./modules/announcements.js?v=47');
+    const { AnnouncementsManager } = await import('./modules/announcements.js?v=48');
     return new AnnouncementsManager(db, null);
   },
   about: async () => {
@@ -73,7 +73,7 @@ const MANAGER_LOADERS = {
     return new ProfileManager(db, null);
   },
   settings: async () => {
-    const { SettingsManager } = await import('./modules/settings.js?v=47');
+    const { SettingsManager } = await import('./modules/settings.js?v=48');
     return new SettingsManager(db, null);
   },
   familyInfo: async () => {
