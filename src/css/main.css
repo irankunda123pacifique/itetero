@@ -7141,3 +7141,67 @@ textarea:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   .typing-dots i { animation: none; }
 }
+
+
+/* Typing dots sit directly beneath the typing member's conversation avatar. */
+.chat-typing-avatars {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  align-self: flex-start;
+  padding: 2px 0 4px;
+}
+.chat-typing-person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 32px;
+}
+.chat-typing-avatar {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 1px solid var(--border-secondary);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+.chat-typing-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.chat-typing-person .typing-dots {
+  color: var(--text-secondary);
+  height: 9px;
+}
+.chat-typing-person .typing-dots i {
+  width: 4px;
+  height: 4px;
+}
+/* Large, text-free online indicator beside the conversation title. */
+.chat-presence {
+  min-height: 0;
+  width: 13px;
+  height: 13px;
+  margin: 5px 0 0;
+  gap: 0;
+}
+.chat-presence:empty { display: none; }
+.chat-presence .presence-dot {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  border-radius: 50%;
+  background: #9ca3af;
+}
+.chat-presence .presence-dot.online {
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34,197,94,.16), 0 0 10px rgba(34,197,94,.28);
+}
+.chat-presence .presence-dot.offline { background: #9ca3af; }
