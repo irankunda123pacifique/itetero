@@ -888,20 +888,18 @@ export class ChatManager {
   }
 
   async openConversation(conversationId) {
+    // Switch the active conversation and attach its live listener immediately.
+    // Do not wait for a separate getDocs() request before receiving new messages.
     this.currentConversation = { id: conversationId };
+    this.stopMessagesListener();
 
-    // Update UI
     document.querySelectorAll('.conversation-item').forEach(item => {
-      item.classList.toggle('active', item.dataset.conversationId === conversationId);
-      item.style.background = '';
-      item.style.borderLeft = '';
-      if (item.dataset.conversationId === conversationId) {
-        item.style.background = 'var(--accent-gold-bg)';
-        item.style.borderLeft = '3px solid var(--accent-gold)';
-      }
+      const active = item.dataset.conversationId === conversationId;
+      item.classList.toggle('active', active);
+      item.style.background = active ? 'var(--accent-gold-bg)' : '';
+      item.style.borderLeft = active ? '3px solid var(--accent-gold)' : '';
     });
 
-    // Show chat area (mobile uses .chat-open to swap list for the conversation)
     document.querySelector('.chat-container')?.classList.add('chat-open');
     document.getElementById('chat-empty')?.classList.add('hidden');
     document.getElementById('chat-active')?.classList.remove('hidden');
@@ -911,26 +909,14 @@ export class ChatManager {
       container.innerHTML = '<div class="messages-loading"><div class="skeleton skeleton-text" style="width:60%"></div><div class="skeleton skeleton-text" style="width:40%"></div><div class="skeleton skeleton-text" style="width:72%"></div></div>';
     }
 
-    // Details and messages are independent reads; fetch them together so the
-    // conversation opens in one round trip instead of two.
-    await Promise.all([
-      this.loadConversationDetails(conversationId),
-      this.loadMessages(conversationId)
-    ]);
-
-    // Start real-time listener
+    // Start Firestore realtime delivery first. Its first snapshot supplies the
+    // initial history, so there is no getDocs()/listener gap and no duplicate
+    // rendering when a message arrives while the conversation is opening.
     this.startMessagesListener(conversationId);
+    this.loadConversationDetails(conversationId);
 
-    // Opening a conversation clears its unread counter.
     this.markConversationRead(conversationId);
 
-    // Scroll to bottom
-    const messagesList = document.getElementById('messages-list');
-    if (messagesList) {
-      messagesList.scrollTop = messagesList.scrollHeight;
-    }
-
-    // Restore a draft that survived an app update reload.
     const draft = sessionStorage.getItem('itetero_chat_draft');
     if (draft && sessionStorage.getItem('itetero_chat_draft_conv') === conversationId) {
       const input = document.getElementById('message-input');
@@ -940,6 +926,13 @@ export class ChatManager {
       }
       sessionStorage.removeItem('itetero_chat_draft');
       sessionStorage.removeItem('itetero_chat_draft_conv');
+    }
+  }
+
+  stopMessagesListener() {
+    if (this.messagesListener) {
+      this.messagesListener();
+      this.messagesListener = null;
     }
   }
 
@@ -1156,10 +1149,8 @@ export class ChatManager {
   }
 
   startMessagesListener(conversationId) {
-    // Stop existing listener
-    if (this.messagesListener) {
-      this.messagesListener();
-    }
+    this.stopMessagesListener();
+    let receivedInitialSnapshot = false;
 
     this.messagesListener = onSnapshot(
       query(
@@ -1168,21 +1159,53 @@ export class ChatManager {
         limit(30)
       ),
       (snapshot) => {
-        snapshot.docChanges().forEach(change => {
-          if (change.type === 'added') {
-            const message = { id: change.doc.id, ...change.doc.data() };
-            this.appendMessage(message);
-          } else if (change.type === 'modified') {
-            this.updateMessage(change.doc.id, change.doc.data());
-          } else if (change.type === 'removed') {
-            this.removeMessage(change.doc.id);
-          }
-        });
-      },
-      (error) => console.error('Messages listener error:', error)
-    );
+        // Ignore late callbacks from a conversation the user has already left.
+        if (this.currentConversation?.id !== conversationId) return;
 
-    this.unsubscribes.push(this.messagesListener);
+        const container = document.getElementById('messages-list');
+        if (!container) return;
+        const wasNearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 120;
+
+        // Use each snapshot as the authoritative visible window. This keeps
+        // messages in chronological order and avoids duplicate/out-of-order
+        // inserts when several writes arrive close together.
+        const messages = snapshot.docs
+          .map(item => ({ id: item.id, ...item.data() }))
+          .reverse();
+
+        if (messages.length) {
+          container.innerHTML = messages.map(message => this.renderMessage(message)).join('');
+          this.refreshMessageAvatars();
+        } else {
+          container.innerHTML = `
+            <div class="messages-empty">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              <p data-i18n="no_messages">No messages yet. Start the conversation!</p>
+            </div>
+          `;
+        }
+
+        if (!receivedInitialSnapshot || wasNearBottom) {
+          container.scrollTop = container.scrollHeight;
+        }
+        receivedInitialSnapshot = true;
+
+        const userId = window.App?.userData?.id;
+        const hasIncoming = messages.some(message => message.senderId !== userId);
+        if (hasIncoming && this.isViewingConversation(conversationId)) {
+          this.markConversationRead(conversationId);
+        }
+      },
+      (error) => {
+        console.error('Messages listener error:', error);
+        if (this.currentConversation?.id === conversationId) {
+          const container = document.getElementById('messages-list');
+          if (container && !container.querySelector('.message')) {
+            container.innerHTML = '<p class="empty-state error">Could not load messages. Check your connection and try again.</p>';
+          }
+        }
+      }
+    );
   }
 
   appendMessage(message) {
@@ -2024,9 +2047,6 @@ export class ChatManager {
     this.stopConversationListSync();
     this.unsubscribes.forEach(unsub => unsub());
     this.unsubscribes = [];
-    if (this.messagesListener) {
-      this.messagesListener();
-      this.messagesListener = null;
-    }
+    this.stopMessagesListener();
   }
 }
