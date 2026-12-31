@@ -1,6 +1,6 @@
 # ITETERO push notifications — Cloudflare Worker
 
-The Worker source is `itetero-notifications.js`. It sends Firebase Cloud Messaging HTTP v1 notifications for authenticated chat messages and published announcements.
+The Worker source is `itetero-notifications.js`. It sends Firebase Cloud Messaging HTTP v1 notifications for authenticated chat messages, published announcements, new events and gallery uploads.
 
 ## Configure the existing Worker
 
