@@ -17,6 +17,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 import { getToken, onMessage } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
+import { sendIteteroPush } from '../utils/push-notifications.js?v=2';
 
 export class NotificationManager {
   constructor(messaging, db) {
@@ -37,6 +38,9 @@ export class NotificationManager {
     const userData = window.App?.userData;
     if (userData?.id) {
       this.startTracking(userData);
+      // Native APK tokens do not need a browser permission prompt. Register them
+      // as soon as the signed-in member opens the app, not only after panel use.
+      this.registerNativeDevice().catch(error => console.warn('Native push registration failed:', error));
     }
   }
 
@@ -64,6 +68,7 @@ export class NotificationManager {
       </div>
       <div class="notification-panel-footer">
         <button class="btn btn-link" id="mark-all-read" data-i18n="mark_all_read">Mark all as read</button>
+        ${this.isAdmin() ? '<button class="btn btn-secondary btn-sm" id="send-app-update-notice" type="button">Notify all users about an app update</button>' : ''}
       </div>
     `;
     document.body.appendChild(this.notificationPanel);
@@ -78,6 +83,9 @@ export class NotificationManager {
     this.notificationPanel.querySelector('#mark-all-read')
       ?.addEventListener('click', () => this.markAllAsRead());
 
+    this.notificationPanel.querySelector('#send-app-update-notice')
+      ?.addEventListener('click', () => this.sendUpdateAnnouncement());
+
     this.notificationPanel.querySelector('#notification-panel-body')
       ?.addEventListener('click', (event) => {
         const button = event.target.closest('.mark-read-btn');
@@ -86,56 +94,92 @@ export class NotificationManager {
       });
   }
 
+  async registerNativeDevice() {
+    const userId = window.App?.userData?.id;
+    if (!userId || !window.ITETEROAndroid?.getFcmToken) return false;
+
+    // Android obtains its FCM token asynchronously during app startup. Keep
+    // checking briefly so a slow first token fetch is not missed.
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const token = window.ITETEROAndroid.getFcmToken() || '';
+      if (token.length > 20) {
+        await setDoc(doc(this.db, 'fcmTokens', userId), {
+          userId,
+          tokens: arrayUnion(token),
+          platform: 'android',
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        return true;
+      }
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    throw new Error('Android notification token is not ready. Reopen ITETERO while connected to the internet.');
+  }
+
   async requestPermission() {
     try {
       const userId = window.App?.userData?.id;
       if (!userId) return;
 
-      // Native Android APK: register its FCM token in the same user document
-      // used by the notification sender. Retry briefly while Firebase creates it.
       if (window.ITETEROAndroid?.getFcmToken) {
-        let nativeToken = '';
-        for (let attempt = 0; attempt < 8 && !nativeToken; attempt++) {
-          nativeToken = window.ITETEROAndroid.getFcmToken() || '';
-          if (!nativeToken) await new Promise(resolve => setTimeout(resolve, 600));
-        }
-        if (nativeToken) {
-          await setDoc(doc(this.db, 'fcmTokens', userId), {
-            userId,
-            tokens: arrayUnion(nativeToken),
-            platform: 'android',
-            updatedAt: serverTimestamp()
-          }, { merge: true });
-          window.App?.managers.toast?.success('Android notifications enabled on this device.');
+        const registered = await this.registerNativeDevice();
+        if (registered) {
+          window.App?.managers.toast?.success('Android notifications are enabled on this device.');
           return;
         }
       }
 
-      // Browser and installed PWA push notifications.
-      if (!this.messaging || !('Notification' in window)) return;
+      // Browser/PWA permission must be requested from the member's tap on the
+      // notification button; never show a surprise permission prompt at login.
+      if (!this.messaging || !('Notification' in window)) {
+        window.App?.managers.toast?.info('Push notifications are not supported by this browser.');
+        return;
+      }
       const permission = Notification.permission === 'default'
         ? await Notification.requestPermission()
         : Notification.permission;
-      if (permission === 'granted') {
-        const registration = await navigator.serviceWorker.ready;
-        const token = await getToken(this.messaging, {
-          vapidKey: 'BEczvmR_cLw8eZXMIiDpOgH0XmPFXPzsWJHIIMTCtU-SjCmHTQxpKAuq4VtHETnpPv9x6YzYVi_FkS18oW6W0lQ',
-          serviceWorkerRegistration: registration
-        });
-        if (!token) {
-          window.App?.managers.toast?.info('Notifications are not available on this device yet.');
-          return;
-        }
-        await setDoc(doc(this.db, 'fcmTokens', userId), {
-          userId,
-          tokens: arrayUnion(token),
-          platform: /android/i.test(navigator.userAgent) ? 'android' : 'web',
-          updatedAt: serverTimestamp()
-        }, { merge: true });
-        window.App?.managers.toast?.success('Notifications enabled on this device.');
+      if (permission !== 'granted') {
+        window.App?.managers.toast?.info('Allow notifications in your browser settings to receive ITETERO alerts.');
+        return;
       }
+
+      const registration = await navigator.serviceWorker.ready;
+      const token = await getToken(this.messaging, {
+        vapidKey: 'BEczvmR_cLw8eZXMIiDpOgH0XmPFXPzsWJHIIMTCtU-SjCmHTQxpKAuq4VtHETnpPv9x6YzYVi_FkS18oW6W0lQ',
+        serviceWorkerRegistration: registration
+      });
+      if (!token) throw new Error('Firebase did not return a push token.');
+      await setDoc(doc(this.db, 'fcmTokens', userId), {
+        userId,
+        tokens: arrayUnion(token),
+        platform: /android/i.test(navigator.userAgent) ? 'android-web' : 'web',
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      window.App?.managers.toast?.success('Notifications enabled on this device.');
     } catch (error) {
-      console.log('Notification permission error:', error);
+      console.error('Notification permission error:', error);
+      window.App?.managers.toast?.error(error.message || 'Could not enable notifications.');
+    }
+  }
+
+  async sendUpdateAnnouncement() {
+    if (!this.isAdmin()) return;
+    const confirmed = window.confirm('Send an ITETERO app update notification to all registered family devices?');
+    if (!confirmed) return;
+    const button = this.notificationPanel?.querySelector('#send-app-update-notice');
+    if (button) button.disabled = true;
+    try {
+      const result = await sendIteteroPush({
+        type: 'app_update',
+        title: 'ITETERO FAMILY update available',
+        body: 'A new version is available. Open ITETERO and follow the update prompt. APK users should install the latest APK from the app download page.'
+      });
+      window.App?.managers.toast?.success(`Update notice sent to ${result.sent || 0} device(s).`);
+    } catch (error) {
+      console.error('App update notification failed:', error);
+      window.App?.managers.toast?.error(error.message || 'Could not send the update notice.');
+    } finally {
+      if (button) button.disabled = false;
     }
   }
 
