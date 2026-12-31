@@ -51,6 +51,11 @@ export class ChatManager {
     this.members = null;
     this.membersById = new Map();
     this.membersPromise = null;
+    this.typingListener = null;
+    this.typingTimer = null;
+    this.typingStopTimer = null;
+    this.presenceHeartbeat = null;
+    this.typingState = new Map();
   }
 
   // Mirrors firestore.rules isCommitteeMember(): admins always have access.
@@ -154,6 +159,7 @@ export class ChatManager {
               <div class="chat-header-info">
                 <h3 id="chat-title">Conversation</h3>
                 <p class="chat-subtitle" id="chat-subtitle"></p>
+                <p class="chat-presence" id="chat-presence" aria-live="polite"></p>
               </div>
               <div class="chat-header-actions">
                 <button class="btn btn-icon" id="chat-info-btn" aria-label="Conversation info">
@@ -336,6 +342,7 @@ export class ChatManager {
         messageInput.style.height = 'auto';
         messageInput.style.height = Math.min(messageInput.scrollHeight, 120) + 'px';
         this.updateSendButtonState();
+        this.handleTypingInput(messageInput.value);
       });
     }
 
@@ -884,6 +891,7 @@ export class ChatManager {
 
   async openConversation(conversationId) {
     // Switch the active conversation and attach its live listener immediately.
+    this.stopTypingTracking();
     // Do not wait for a separate getDocs() request before receiving new messages.
     this.currentConversation = { id: conversationId };
     this.stopMessagesListener();
@@ -909,6 +917,7 @@ export class ChatManager {
     // rendering when a message arrives while the conversation is opening.
     this.startMessagesListener(conversationId);
     this.loadConversationDetails(conversationId);
+    this.startTypingTracking(conversationId);
 
     this.markConversationRead(conversationId);
 
@@ -922,6 +931,126 @@ export class ChatManager {
       sessionStorage.removeItem('itetero_chat_draft');
       sessionStorage.removeItem('itetero_chat_draft_conv');
     }
+  }
+
+  handleTypingInput(value) {
+    if (!this.currentConversation?.id) return;
+    const active = Boolean(String(value || '').trim());
+    this.setTypingState(active);
+    clearTimeout(this.typingStopTimer);
+    if (active) {
+      this.typingStopTimer = setTimeout(() => this.setTypingState(false), 2200);
+    }
+  }
+
+  async setTypingState(isTyping) {
+    const conversationId = this.currentConversation?.id;
+    const user = window.App?.userData;
+    if (!conversationId || !user?.id) return;
+    try {
+      await setDoc(doc(this.db, 'conversations', conversationId, 'typing', user.id), {
+        userId: user.id,
+        displayName: user.fullName || user.username || 'A member',
+        isTyping: Boolean(isTyping),
+        isOnline: true,
+        expiresAt: Date.now() + 60000,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+    } catch (error) {
+      console.warn('Could not update chat typing status:', error);
+    }
+  }
+
+  startTypingTracking(conversationId) {
+    this.stopTypingTracking();
+    const user = window.App?.userData;
+    if (!user?.id) return;
+    const statusRef = doc(this.db, 'conversations', conversationId, 'typing', user.id);
+    const publishPresence = async () => {
+      try {
+        await setDoc(statusRef, {
+          userId: user.id,
+          displayName: user.fullName || user.username || 'A member',
+          isTyping: false,
+          isOnline: true,
+          expiresAt: Date.now() + 60000,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      } catch (error) {
+        console.warn('Could not update chat presence:', error);
+      }
+    };
+    publishPresence();
+    this.presenceHeartbeat = setInterval(publishPresence, 25000);
+    this.typingListener = onSnapshot(
+      collection(this.db, 'conversations', conversationId, 'typing'),
+      snapshot => {
+        const now = Date.now();
+        this.typingState.clear();
+        snapshot.forEach(item => {
+          const data = item.data();
+          if (item.id !== user.id && Number(data.expiresAt || 0) > now) {
+            this.typingState.set(item.id, data);
+          }
+        });
+        this.renderChatPresence();
+      },
+      error => console.warn('Chat presence listener error:', error)
+    );
+    this.renderChatPresence();
+  }
+
+  renderChatPresence() {
+    const el = document.getElementById('chat-presence');
+    if (!el || !this.currentConversation) return;
+    const user = window.App?.userData;
+    const active = [...this.typingState.values()];
+    const typing = active.filter(item => item.isTyping);
+    const conversation = this.conversationCache.get(this.currentConversation.id) || {};
+    const isPrivate = conversation.type === 'private';
+    if (typing.length) {
+      const names = typing.slice(0, 2).map(item => this.escapeHtml((item.displayName || 'Someone').split(' ')[0]));
+      const label = typing.length > 2 ? `${names.join(', ')} and others are typing` :
+        `${names.join(' and ')} ${typing.length === 1 ? 'is' : 'are'} typing`;
+      el.innerHTML = `<span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${label}</span>`;
+      el.classList.add('is-typing');
+      return;
+    }
+    el.classList.remove('is-typing');
+    if (isPrivate) {
+      const otherId = (conversation.participants || []).find(id => id !== user?.id);
+      const other = otherId ? this.typingState.get(otherId) : null;
+      const online = Boolean(other?.isOnline && Number(other.expiresAt || 0) > Date.now());
+      el.innerHTML = `<span class="presence-dot ${online ? 'online' : 'offline'}"></span>${online ? 'Online' : 'Offline'}`;
+    } else {
+      const onlineCount = active.filter(item => item.isOnline && Number(item.expiresAt || 0) > Date.now()).length;
+      el.innerHTML = `<span class="presence-dot ${onlineCount ? 'online' : 'offline'}"></span>${onlineCount ? `${onlineCount} online` : 'No one else online'}`;
+    }
+  }
+
+  stopTypingTracking() {
+    clearInterval(this.presenceHeartbeat);
+    this.presenceHeartbeat = null;
+    clearTimeout(this.typingStopTimer);
+    this.typingStopTimer = null;
+    if (this.typingListener) {
+      this.typingListener();
+      this.typingListener = null;
+    }
+    const conversationId = this.currentConversation?.id;
+    const userId = window.App?.userData?.id;
+    if (conversationId && userId) {
+      setDoc(doc(this.db, 'conversations', conversationId, 'typing', userId), {
+        userId,
+        isTyping: false,
+        isOnline: false,
+        expiresAt: Date.now(),
+        updatedAt: serverTimestamp()
+      }, { merge: true }).catch(() => {});
+    }
+    this.typingState.clear();
+    const el = document.getElementById('chat-presence');
+    if (el) el.textContent = '';
   }
 
   stopMessagesListener() {
@@ -2040,6 +2169,7 @@ export class ChatManager {
       this.mediaRecorder = null;
     }
     this.stopConversationListSync();
+    this.stopTypingTracking();
     this.unsubscribes.forEach(unsub => unsub());
     this.unsubscribes = [];
     this.stopMessagesListener();
