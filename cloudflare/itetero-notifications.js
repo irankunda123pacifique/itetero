@@ -187,6 +187,23 @@ async function handle(request, env) {
       title = String(data.title || title);
       body = String(data.content || body);
       targetUrl = '/#announcements';
+    } else if ((input.type === 'gallery' && input.galleryId) || (input.type === 'event' && input.eventId)) {
+      const isGallery = input.type === 'gallery';
+      const collectionName = isGallery ? 'gallery_media' : 'events';
+      const documentId = isGallery ? input.galleryId : input.eventId;
+      const item = await firestoreGet(collectionName + '/' + encodeURIComponent(documentId), accessToken);
+      const data = fields(item);
+      const ownerId = isGallery ? data.uploadedBy : data.organizerId;
+      if (!item || ownerId !== uid) return json({ success: false, error: 'Update notification is not authorized.' }, 403, origin);
+      const users = await listUsers(accessToken);
+      const subfamily = ['intwari', 'ingenzi', 'isange'].includes(data.subfamily) ? data.subfamily : '';
+      recipients = users.filter(user => user.id !== uid &&
+        user.status !== 'suspended' && user.status !== 'deactivated' &&
+        (!subfamily || user.subfamily === subfamily)
+      ).map(user => user.id);
+      title = isGallery ? 'New ITETERO gallery post' : String(data.title || 'New ITETERO event');
+      body = isGallery ? String(data.caption || (data.type === 'video' ? 'A new family video was shared.' : 'A new family photo was shared.')) : String(data.description || 'A new family event has been added.');
+      targetUrl = isGallery ? '/#gallery' : '/#events';
     } else {
       return json({ success: false, error: 'Unsupported notification request.' }, 400, origin);
     }
