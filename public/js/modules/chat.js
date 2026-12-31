@@ -175,7 +175,10 @@ export class ChatManager {
                 <div class="avatar-placeholder avatar avatar-lg" id="chat-avatar">💬</div>
               </div>
               <div class="chat-header-info">
-                <h3 id="chat-title">Conversation</h3>
+                <div class="chat-title-row">
+                  <h3 id="chat-title">Conversation</h3>
+                  <span id="chat-online-dot" class="chat-online-dot offline" title="Offline" aria-label="Offline"></span>
+                </div>
                 <p class="chat-subtitle" id="chat-subtitle"></p>
               </div>
               <div class="chat-header-actions">
@@ -218,7 +221,6 @@ export class ChatManager {
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line></svg>
                 </button>
               </div>
-              <div id="chat-typing-indicator" class="chat-typing-indicator" aria-live="polite" hidden></div>
               <div class="message-input-wrapper">
                 <textarea
                   id="message-input"
