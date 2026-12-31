@@ -24,10 +24,10 @@ function b64url(bytes) {
   const input = typeof bytes === 'string' ? new TextEncoder().encode(bytes) : new Uint8Array(bytes);
   let binary = '';
   input.forEach(byte => binary += String.fromCharCode(byte));
-  return btoa(binary).replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');
+  return btoa(binary).replace(/=/g, '').replaceAll('+', '-').replaceAll('/', '_');
 }
 function pemBytes(pem) {
-  const clean = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, '');
+  const clean = pem.replace('-----BEGIN PRIVATE KEY-----', '').replace('-----END PRIVATE KEY-----', '').replace(/\\s/g, '');
   const binary = atob(clean);
   return Uint8Array.from(binary, char => char.charCodeAt(0));
 }
