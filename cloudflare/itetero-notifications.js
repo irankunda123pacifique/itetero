@@ -153,7 +153,18 @@ async function handle(request, env) {
     let body = String(input.body || 'There is a new family update.');
     let targetUrl = '/#dashboard';
 
-    if (input.type === 'message' && input.conversationId && input.messageId) {
+    if (input.type === 'app_update') {
+      if (!['super_admin', 'itetero_admin'].includes(sender.role)) {
+        return json({ success: false, error: 'Only ITETERO administrators can send app update notices.' }, 403, origin);
+      }
+      const users = await listUsers(accessToken);
+      recipients = users.filter(user =>
+        user.id !== uid && user.status !== 'suspended' && user.status !== 'deactivated'
+      ).map(user => user.id);
+      title = String(input.title || 'ITETERO FAMILY update available');
+      body = String(input.body || 'A new ITETERO version is available. Open the app to update.');
+      targetUrl = '/#dashboard';
+    } else if (input.type === 'message' && input.conversationId && input.messageId) {
       const conversation = await firestoreGet('conversations/' + encodeURIComponent(input.conversationId), accessToken);
       const message = await firestoreGet('conversations/' + encodeURIComponent(input.conversationId) + '/messages/' + encodeURIComponent(input.messageId), accessToken);
       const conversationData = fields(conversation);
