@@ -45,6 +45,7 @@ export class ChatManager {
     this.sending = false;
     this.replyTarget = null;
     this.unreadCounts = new Map();
+    this.latestMessageLoads = new Map();
     this.trackingUserId = null;
     this.trackingUnsubs = [];
     this.conversationTrackers = new Map();
@@ -921,6 +922,37 @@ export class ChatManager {
 
   async evaluateConversationUnread(conv, userId) {
     if (!conv?.id || !userId) return;
+
+    // Older conversations may contain messages in the subcollection while
+    // their parent document has no lastMessage summary. Load the real latest
+    // message so the conversation preview and unread badge use the same data.
+    if (!conv.lastMessage) {
+      let load = this.latestMessageLoads.get(conv.id);
+      if (!load) {
+        load = getDocs(query(
+          collection(this.db, 'conversations', conv.id, 'messages'),
+          orderBy('createdAt', 'desc'),
+          limit(1)
+        )).then(snapshot => {
+          if (snapshot.empty) return false;
+          const latestDoc = snapshot.docs[0];
+          conv.lastMessage = { id: latestDoc.id, ...latestDoc.data() };
+          this.conversationCache.set(conv.id, conv);
+          this.scheduleConversationRender();
+          return true;
+        }).catch(error => {
+          console.warn(`Could not load latest message for ${conv.id}:`, error);
+          return false;
+        }).finally(() => this.latestMessageLoads.delete(conv.id));
+        this.latestMessageLoads.set(conv.id, load);
+      }
+      const found = await load;
+      if (!found) {
+        this.setUnreadCount(conv.id, 0);
+        return;
+      }
+    }
+
     const lastMsg = conv.lastMessage;
     const lastMsgMillis =
       lastMsg?.createdAt?.toMillis?.() ||
@@ -976,7 +1008,7 @@ export class ChatManager {
         where('deleted', '==', true)
       ));
       const count = Math.max(countSnap.data().count - deletedCountSnap.data().count, 0);
-      this.setUnreadCount(conv.id, count || (lastMsg.deleted ? 0 : 1));
+      this.setUnreadCount(conv.id, count);
     } catch {
       this.setUnreadCount(conv.id, Math.max(this.unreadCounts.get(conv.id) || 0, 1));
     }
