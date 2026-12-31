@@ -27,7 +27,7 @@ function b64url(bytes) {
   return btoa(binary).replace(/=/g, '').replaceAll('+', '-').replaceAll('/', '_');
 }
 function pemBytes(pem) {
-  const clean = pem.replace('-----BEGIN PRIVATE KEY-----', '').replace('-----END PRIVATE KEY-----', '').replace(/\\s/g, '');
+  const clean = pem.replace('-----BEGIN PRIVATE KEY-----', '').replace('-----END PRIVATE KEY-----', '').replace(/\s/g, '');
   const binary = atob(clean);
   return Uint8Array.from(binary, char => char.charCodeAt(0));
 }
