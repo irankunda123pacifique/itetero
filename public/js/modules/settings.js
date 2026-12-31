@@ -194,6 +194,13 @@ export class SettingsManager {
             </div>
             <div class="setting-item card card-elevated">
               <div class="setting-info">
+                <h4>Family Notifications</h4>
+                <p class="setting-desc">Receive alerts for new messages and family updates on this device.</p>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="enable-notifications-btn">Enable notifications</button>
+            </div>
+            <div class="setting-item card card-elevated">
+              <div class="setting-info">
                 <h4>Install ITETERO</h4>
                 <p class="setting-desc" data-install-app-desc>Add the app to your phone or computer home screen</p>
               </div>
@@ -290,6 +297,15 @@ export class SettingsManager {
     });
     document.getElementById('offline-support')?.addEventListener('change', (e) => {
       localStorage.setItem('itetero_offline', e.target.checked);
+    });
+
+    document.getElementById('enable-notifications-btn')?.addEventListener('click', async () => {
+      const notifications = window.App?.managers?.notifications;
+      if (!notifications?.requestPermission) {
+        window.App?.managers.toast?.info('Open the notification bell once, then try again.');
+        return;
+      }
+      await notifications.requestPermission();
     });
   }
 
