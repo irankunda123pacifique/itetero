@@ -1,7 +1,7 @@
 // ITETERO Service Worker
 // Provides offline support and caching for PWA
 
-const CACHE_NAME = 'itetero-v84';
+const CACHE_NAME = 'itetero-v85';
 const STATIC_CACHE = `${CACHE_NAME}-static`;
 const DYNAMIC_CACHE = `${CACHE_NAME}-dynamic`;
 const IMAGE_CACHE = `${CACHE_NAME}-images`;
@@ -33,6 +33,18 @@ const STATIC_ASSETS = [
   '/js/modules/MemberDashboard.js',
   '/js/modules/AdminDashboard.js',
   '/js/modules/SuperAdminDashboard.js',
+  '/js/modules/directory.js',
+  '/js/modules/gallery.js',
+  '/js/modules/events.js',
+  '/js/modules/announcements.js',
+  '/js/modules/about.js',
+  '/js/modules/admin.js',
+  '/js/modules/profile.js',
+  '/js/modules/family-info.js',
+  '/js/modules/committee.js',
+  '/js/utils/directory-entry.js',
+  '/js/utils/image.js',
+  '/js/utils/format.js',
   '/favicon.svg'
 ];
 
