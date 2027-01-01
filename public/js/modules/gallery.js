@@ -24,6 +24,7 @@ import {
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
 import { hasPermission } from '../utils/permissions.js?v=47';
 import { fileToCompressedDataUrl } from '../utils/image.js?v=47';
+import { sendIteteroPush } from '../utils/push-notifications.js?v=2';
 
 const GALLERY_PAGE_SIZE = 24;
 
